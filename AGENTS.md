@@ -38,6 +38,7 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 
 ## Styling Standards
 - Use `src/assets/` for shared styles and keep component-scoped styles close to the component when they are truly local.
+- The project uses Tailwind CSS v4.3. When a component would otherwise accumulate long or repeated utility class strings, extract that composition into a CSS file for that component and replace it with a semantic custom class that uses `@apply`, for example `.post-detail__edit-btn { @apply ... }`, to keep templates readable and maintainable.
 - Prefer design tokens via CSS custom properties for colors, spacing, radius, shadows, and typography before introducing one-off values.
 - Avoid magic numbers where a reusable token or existing spacing step would work.
 - Keep responsive behavior intentional: every new section must be checked on mobile and desktop breakpoints before considering it done.
