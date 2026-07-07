@@ -1,0 +1,67 @@
+:root {
+  --color-background: #f3efe6;
+  --color-surface: rgba(255, 252, 246, 0.84);
+  --color-surface-strong: #fffdf8;
+  --color-text: #241c15;
+  --color-text-muted: #5f5449;
+  --color-heading: #17110c;
+  --color-primary: #b14d2f;
+  --color-secondary: #2f6c63;
+  --color-border: rgba(36, 28, 21, 0.12);
+  --color-shadow: rgba(71, 48, 28, 0.12);
+  --font-family-base: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  --font-family-display: Georgia, 'Times New Roman', serif;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 32px;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--color-text);
+  background: var(--color-background);
+  background-image:
+    radial-gradient(circle at top left, rgba(177, 77, 47, 0.2), transparent 32%),
+    radial-gradient(circle at right 20%, rgba(47, 108, 99, 0.18), transparent 30%),
+    linear-gradient(180deg, #f8f4ec 0%, #f3efe6 45%, #eee6da 100%);
+  line-height: 1.5;
+  font-family: var(--font-family-base);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}

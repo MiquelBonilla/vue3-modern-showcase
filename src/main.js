@@ -1,6 +1,6 @@
-import './assets/main.css'
+import './core/styles/main.css'
 
 import { createApp } from 'vue'
-import App from './App.vue'
+import AppShell from './core/ui/AppShell.vue'
 
-createApp(App).mount('#app')
+createApp(AppShell).mount('#app')
