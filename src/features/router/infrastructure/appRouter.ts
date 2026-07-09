@@ -59,9 +59,6 @@ appRouter.beforeEach((to) => {
   if (to.meta.requiresAuth && !session) {
     return {
       name: routeNames.login,
-      query: {
-        redirect: to.fullPath,
-      },
     }
   }
 
