@@ -1,10 +1,10 @@
-Title: Construir la capa de datos de posts y comments
+Title: Implementar la Home con listado de posts
 
 Status: DONE
 
 Plan:
-- Reorganizar el acceso a datos de `posts` para separar claramente listados, busqueda remota y detalle, definiendo contratos de dominio y adaptadores de infraestructura que no dejen formatos crudos de `json-server` filtrarse a la UI.
-- Crear la base del modulo `comments` con tipos, servicios y mapeos necesarios para cargar comentarios por post, incluyendo autor y ordenacion coherente para las siguientes tareas.
-- Incorporar operaciones de creacion, actualizacion y borrado de comentarios en la capa de infraestructura, dejandolas listas para que las futuras vistas solo coordinen estados de UI.
-- Resolver autores alli donde haga falta mediante acceso al recurso `users`, de forma que posts y comentarios puedan exponer datos de presentacion utiles sin obligar a la UI a componer relaciones manualmente.
-- Validar la nueva capa de datos con `npm run typecheck` y `npm run build`, manteniendo la implementacion simple y preparada para las tareas 7 a 14.
+- Reemplazar la vista provisional actual de `home` por una vista orientada a producto que cargue el listado inicial de posts desde la capa de aplicacion creada en la tarea 6.
+- Mostrar para cada post la informacion resumen util para navegacion, incluyendo titulo, extracto, autor y tags, manteniendo un layout limpio y funcional como en el login.
+- Conectar cada item con la ruta de detalle para que la navegacion al `post-detail` quede lista desde la home sin introducir todavia filtros, busqueda o paginacion avanzada.
+- Mantener estados explicitos de carga, error y vacio con mensajes breves y presentacion consistente, eliminando cualquier resto de interfaz tipo scaffold o demostracion tecnica.
+- Validar el resultado con `npm run typecheck` y `npm run build`, dejando la home preparada para las tareas 8, 9 y 10.
