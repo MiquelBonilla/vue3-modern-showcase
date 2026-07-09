@@ -1,10 +1,10 @@
-Title: Formalizar TypeScript como estandar y migrar la base actual
+Title: Configurar router y proteccion de rutas
 
 Status: DONE
 
 Plan:
-- Actualizar `AGENTS.md` para dejar explicito que la aplicacion debe desarrollarse en TypeScript y que los nuevos modulos deben seguir el estandar ECMAScript modules.
-- Revisar la base actual para identificar los archivos JavaScript y de configuracion afectados por una migracion inicial proporcional al estado del proyecto.
-- Migrar la aplicacion base a TypeScript con el menor cambio estructural posible, incluyendo entrypoint, modulos compartidos y piezas de infraestructura ya creadas.
-- Ajustar la configuracion de Vite y del proyecto para que el tipado y la resolucion funcionen de forma consistente sin introducir complejidad innecesaria.
-- Validar la migracion con `npm run build` y una comprobacion manual de arranque para confirmar que la base queda lista para continuar las siguientes tareas en TypeScript.
+- Instalar `vue-router` y preparar la estructura base del modulo `features/router` para centralizar rutas, redirecciones y guards sin mezclar esa logica en `main.ts`.
+- Definir las rutas base `login`, `home` y `post-detail`, junto con vistas placeholder minimas cuando haga falta, para que el arbol de navegacion quede operativo antes de desarrollar la UI final.
+- Integrar la recuperacion de sesion simulada en el router para proteger todas las rutas salvo `login`, redirigir usuarios no autenticados al login y evitar que una sesion activa vuelva a entrar en la ruta publica.
+- Conectar el router al arranque de la aplicacion y adaptar `AppShell` al nuevo flujo de navegacion sin romper la vista actual mas de lo necesario.
+- Validar la configuracion con `npm run typecheck` y `npm run build`, y dejar listos los puntos de extension para la futura implementacion del login real y las vistas protegidas.
