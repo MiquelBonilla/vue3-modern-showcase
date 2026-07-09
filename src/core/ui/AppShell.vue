@@ -1,7 +1,7 @@
 <script setup>
-import ArchitectureOverviewView from './views/ArchitectureOverviewView.vue'
+import PostsInfrastructureView from '../../features/posts/ui/views/PostsInfrastructureView.vue'
 </script>
 
 <template>
-  <ArchitectureOverviewView />
+  <PostsInfrastructureView />
 </template>

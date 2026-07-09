@@ -1,38 +1,55 @@
 # vue3-modern-showcase
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3 + Vite application organized by feature and backed by a local `json-server` mock API.
 
-## Recommended IDE Setup
+## Requirements
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Node.js `^22.18.0` or `>=24.12.0`
+- npm
 
-## Recommended Browser Setup
+## Environment variables
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+Create a local `.env` file from `.env.example` and define:
 
-## Customize configuration
+```sh
+VITE_API_BASE_URL=http://localhost:3001
+```
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+The frontend reads this value through the shared `API_BASE_URL` constant in `src/core/config/env.js`.
 
-## Project Setup
+## Project setup
 
 ```sh
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+## Development
+
+Start the mock API:
+
+```sh
+npm run dev:api
+```
+
+In a separate terminal, start the Vue app:
 
 ```sh
 npm run dev
 ```
 
-### Compile and Minify for Production
+You can also use the explicit frontend alias:
+
+```sh
+npm run dev:app
+```
+
+## Production build
 
 ```sh
 npm run build
 ```
+
+## Notes
+
+- The mock API serves `mock-api/db.json` on port `3001`.
+- The current frontend integration reads a preview of posts through shared HTTP utilities and normalized error handling.

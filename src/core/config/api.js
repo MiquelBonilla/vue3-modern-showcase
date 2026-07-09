@@ -1,0 +1,13 @@
+import { API_BASE_URL } from './env'
+
+export const apiConfig = Object.freeze({
+  baseUrl: API_BASE_URL,
+  defaultHeaders: {
+    Accept: 'application/json',
+  },
+})
+
+export function buildApiUrl(path = '') {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return new URL(normalizedPath, `${apiConfig.baseUrl}/`).toString()
+}
