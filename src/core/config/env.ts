@@ -1,6 +1,6 @@
 const FALLBACK_API_BASE_URL = 'http://localhost:3001'
 
-function normalizeBaseUrl(value) {
+function normalizeBaseUrl(value: string | undefined): string {
   if (typeof value !== 'string') {
     return FALLBACK_API_BASE_URL
   }

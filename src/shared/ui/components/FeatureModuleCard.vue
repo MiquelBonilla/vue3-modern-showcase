@@ -1,13 +1,11 @@
-<script setup>
+<script setup lang="ts">
+import type { FeatureModule } from '../../../core/config/architecture'
 import { architectureLayers } from '../../../core/config/architecture'
 import { formatFeaturePath } from '../../lib/formatFeaturePath'
 
-defineProps({
-  feature: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  feature: FeatureModule
+}>()
 </script>
 
 <template>

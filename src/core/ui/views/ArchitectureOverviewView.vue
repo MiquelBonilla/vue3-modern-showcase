@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { architectureLayers, featureModules, rootModules, sharedAreas } from '../../config/architecture'
 import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.vue'
 </script>

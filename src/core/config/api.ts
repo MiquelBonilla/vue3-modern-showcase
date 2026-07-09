@@ -7,7 +7,7 @@ export const apiConfig = Object.freeze({
   },
 })
 
-export function buildApiUrl(path = '') {
+export function buildApiUrl(path = ''): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return new URL(normalizedPath, `${apiConfig.baseUrl}/`).toString()
 }

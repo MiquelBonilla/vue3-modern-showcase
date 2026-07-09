@@ -1,4 +1,18 @@
-export const architectureLayers = [
+export interface ArchitectureLayer {
+  id: string
+  title: string
+  description: string
+}
+
+export interface ModuleSummary {
+  id: string
+  title: string
+  summary: string
+}
+
+export type FeatureModule = ModuleSummary
+
+export const architectureLayers: ArchitectureLayer[] = [
   {
     id: 'domain',
     title: 'domain',
@@ -21,7 +35,7 @@ export const architectureLayers = [
   },
 ]
 
-export const rootModules = [
+export const rootModules: ModuleSummary[] = [
   {
     id: 'core',
     title: 'core',
@@ -39,7 +53,7 @@ export const rootModules = [
   },
 ]
 
-export const featureModules = [
+export const featureModules: FeatureModule[] = [
   {
     id: 'auth',
     title: 'auth',
@@ -62,7 +76,7 @@ export const featureModules = [
   },
 ]
 
-export const sharedAreas = [
+export const sharedAreas: ModuleSummary[] = [
   {
     id: 'ui',
     title: 'shared/ui',
