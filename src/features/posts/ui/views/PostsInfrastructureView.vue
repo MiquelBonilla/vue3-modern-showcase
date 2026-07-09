@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { PostPreview } from '../../application/loadPostsPreview'
 import { API_BASE_URL } from '../../../../core/config/env'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import { loadPostsPreview } from '../../application/loadPostsPreview'
 
-const posts = ref([])
+const posts = ref<PostPreview[]>([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 

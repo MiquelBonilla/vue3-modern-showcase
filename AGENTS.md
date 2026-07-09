@@ -1,30 +1,32 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-This repository is a small Vue 3 app powered by Vite. Application code lives in `src/`, with the entry point in `src/main.js` and the root component in `src/App.vue`. Reusable UI components belong in `src/components/`, while static styles and images live in `src/assets/`. Public files that should be served as-is, such as `public/favicon.ico`, belong in `public/`.
+This repository is a small Vue 3 app powered by Vite. Application code lives in `src/`, with the entry point in `src/main.ts` and the root shell in `src/core/ui/AppShell.vue`. Reusable UI components belong in `src/shared/ui/`, while shared styles live in `src/core/styles/`. Public files that should be served as-is, such as `public/favicon.ico`, belong in `public/`.
 
 ## Build, Test, and Development Commands
 Use Node.js versions allowed by `package.json` (`^22.18.0` or `>=24.12.0`).
 
 - `npm install`: install project dependencies.
 - `npm run dev`: start the Vite development server with hot reload.
+- `npm run typecheck`: run the TypeScript and Vue type checks.
 - `npm run build`: create a production build in `dist/`.
 - `npm run preview`: serve the production build locally for a final check.
 
 There is no test script configured yet, so validate changes by running `npm run build` and checking the app in `npm run dev`.
 
 ## Coding Style & Naming Conventions
-Follow the existing Vue Single File Component style used in `src/`. Use 2-space indentation in `.vue`, `.js`, and CSS files. Name Vue components in PascalCase, for example `FeatureHero.vue`, and keep asset filenames lowercase when practical, for example `hero-banner.svg`. Prefer the Composition API with `<script setup>` for new components to stay consistent with the current codebase.
+Follow the existing Vue Single File Component style used in `src/`. Use 2-space indentation in `.vue`, `.ts`, and CSS files. The application standard is TypeScript plus ECMAScript modules for app code and configuration whenever the toolchain supports it. Name Vue components in PascalCase, for example `FeatureHero.vue`, and keep asset filenames lowercase when practical, for example `hero-banner.svg`. Prefer the Composition API with `<script setup lang="ts">` for new components to stay consistent with the current codebase.
 
 ## Development Standards
 - Keep components small and focused. If a component starts mixing layout, business rules, and data fetching, split responsibilities before adding more logic.
 - Prefer container/presentational separation when features grow: page or section components orchestrate data, while reusable UI components only receive props and emit events.
 - Avoid hardcoding repeated content directly inside templates. Promote repeated UI blocks, labels, or config-like data into arrays, objects, or dedicated components.
 - Keep imports explicit and local. Use relative imports that reflect the real folder structure and remove unused imports immediately.
+- Do not introduce new application modules in plain JavaScript. New source files must use TypeScript unless an external tool requires another format.
 - Do not leave dead code, commented blocks, or placeholder console output in committed files.
 
 ## Vue Component Conventions
-- New components must use `<script setup>` unless there is a strong reason not to.
+- New components must use `<script setup lang="ts">` unless there is a strong reason not to.
 - Define props and emits explicitly with `defineProps` and `defineEmits`; do not rely on implicit component contracts.
 - Use computed state for derived values and keep template expressions simple. If a template line becomes difficult to read, move that logic into the script block.
 - Avoid mutating props directly. Flow data downward through props and upward through emits.
@@ -96,7 +98,7 @@ Use `develop` as the integration branch and create a dedicated branch for each t
 Pull requests should include a concise summary, testing notes, and screenshots or short videos for visible UI updates. Link related issues when applicable and call out any follow-up work clearly.
 
 ## Configuration Tips
-Keep project-level configuration in `vite.config.js` and `jsconfig.json`. Avoid committing secrets; this app currently has no environment files, so introduce `.env` files only when needed and document any new variables in `README.md`.
+Keep project-level configuration in `vite.config.ts` and `tsconfig.json`. Avoid committing secrets; this app currently has no environment files, so introduce `.env` files only when needed and document any new variables in `README.md`.
 
 ## Subagent Workflow
 This repository uses role-based subagents defined in `.agents/`.

@@ -1,6 +1,6 @@
 # vue3-modern-showcase
 
-Vue 3 + Vite application organized by feature and backed by a local `json-server` mock API.
+Vue 3 + Vite application organized by feature, written in TypeScript, and backed by a local `json-server` mock API.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ Create a local `.env` file from `.env.example` and define:
 VITE_API_BASE_URL=http://localhost:3001
 ```
 
-The frontend reads this value through the shared `API_BASE_URL` constant in `src/core/config/env.js`.
+The frontend reads this value through the shared `API_BASE_URL` constant in `src/core/config/env.ts`.
 
 ## Project setup
 
@@ -47,6 +47,12 @@ npm run dev:app
 
 ```sh
 npm run build
+```
+
+## Type checking
+
+```sh
+npm run typecheck
 ```
 
 ## Notes
