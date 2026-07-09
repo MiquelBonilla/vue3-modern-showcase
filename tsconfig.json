@@ -13,7 +13,6 @@
     "skipLibCheck": true,
     "jsx": "preserve",
     "types": ["vite/client", "node"],
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
