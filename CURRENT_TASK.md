@@ -1,10 +1,10 @@
-Title: Implementar la Home con listado de posts
+Title: Anadir filtros locales en Home
 
 Status: DONE
 
 Plan:
-- Reemplazar la vista provisional actual de `home` por una vista orientada a producto que cargue el listado inicial de posts desde la capa de aplicacion creada en la tarea 6.
-- Mostrar para cada post la informacion resumen util para navegacion, incluyendo titulo, extracto, autor y tags, manteniendo un layout limpio y funcional como en el login.
-- Conectar cada item con la ruta de detalle para que la navegacion al `post-detail` quede lista desde la home sin introducir todavia filtros, busqueda o paginacion avanzada.
-- Mantener estados explicitos de carga, error y vacio con mensajes breves y presentacion consistente, eliminando cualquier resto de interfaz tipo scaffold o demostracion tecnica.
-- Validar el resultado con `npm run typecheck` y `npm run build`, dejando la home preparada para las tareas 8, 9 y 10.
+- Cargar en la home las colecciones completas de posts y usuarios sin parametros de filtrado, y derivar de esa base local los autores y tags disponibles sin mezclar aun la futura busqueda remota.
+- Incorporar controles de filtro simples y orientados a producto para autor y tags, manteniendo la interfaz limpia y coherente con el enfoque visual aplicado en login y home.
+- Aplicar ambos filtros exclusivamente sobre la coleccion completa ya cargada, asegurando que puedan combinarse entre si y que los estados vacios reflejen correctamente cuando no haya coincidencias.
+- Anadir una accion clara para resetear filtros y volver rapidamente al listado completo sin recargar datos.
+- Validar el resultado con `npm run typecheck` y `npm run build`, dejando la home lista para encadenar la tarea 9 de busqueda remota.

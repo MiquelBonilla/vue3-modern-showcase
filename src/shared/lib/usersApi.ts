@@ -23,29 +23,25 @@ export function normalizeUserProfile(user: ApiUserRecord): UserProfile {
   }
 }
 
-export async function fetchUsersByIds(userIds: Array<string | number>): Promise<ApiUserRecord[]> {
-  const uniqueIds = [...new Set(userIds.map(String).filter(Boolean))]
-
-  if (uniqueIds.length === 0) {
-    return []
-  }
-
-  const params = new URLSearchParams()
-
-  uniqueIds.forEach((id) => {
-    params.append('id', id)
-  })
-
-  return requestJson<ApiUserRecord[]>(`/users?${params.toString()}`)
+export function fetchUsersCollection(): Promise<ApiUserRecord[]> {
+  return requestJson<ApiUserRecord[]>('/users')
 }
 
 export async function resolveUsersDirectory(userIds: Array<string | number>): Promise<Map<string, UserProfile>> {
-  const users = await fetchUsersByIds(userIds)
+  const requestedIds = new Set(userIds.map(String).filter(Boolean))
+
+  if (requestedIds.size === 0) {
+    return new Map()
+  }
+
+  const users = await fetchUsersCollection()
 
   return new Map(
-    users.map((user) => {
-      const profile = normalizeUserProfile(user)
-      return [profile.id, profile]
-    }),
+    users
+      .filter((user) => requestedIds.has(String(user.id)))
+      .map((user) => {
+        const profile = normalizeUserProfile(user)
+        return [profile.id, profile]
+      }),
   )
 }
