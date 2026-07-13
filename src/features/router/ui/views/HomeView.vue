@@ -1,21 +1,31 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import type { PostSummary } from '../../../posts/domain/post'
 import { loadAllPosts } from '../../../posts/application/loadAllPosts'
+import { searchPosts } from '../../../posts/application/searchPosts'
 
-const posts = ref<PostSummary[]>([])
+const PRESENTATION_POSTS_PER_PAGE = 6
+
+const basePosts = ref<PostSummary[]>([])
+const activePosts = ref<PostSummary[]>([])
 const isLoading = ref(true)
 const errorMessage = ref('')
+const searchInput = ref('')
+const activeSearchTerm = ref('')
+const isSearching = ref(false)
+const searchErrorMessage = ref('')
 const selectedAuthorId = ref('')
 const selectedTag = ref('')
+const currentPage = ref(1)
+let latestSearchRequestId = 0
 
-const hasPosts = computed(() => posts.value.length > 0)
+const hasPosts = computed(() => basePosts.value.length > 0)
 const authorOptions = computed(() => {
   const authorsById = new Map<string, string>()
 
-  posts.value.forEach((post) => {
+  basePosts.value.forEach((post) => {
     if (post.author) {
       authorsById.set(post.author.id, post.author.username)
     }
@@ -26,11 +36,11 @@ const authorOptions = computed(() => {
     .sort((first, second) => first.username.localeCompare(second.username))
 })
 const tagOptions = computed(() => {
-  return [...new Set(posts.value.flatMap((post) => post.tags))]
+  return [...new Set(basePosts.value.flatMap((post) => post.tags))]
     .sort((first, second) => first.localeCompare(second))
 })
 const filteredPosts = computed(() => {
-  return posts.value.filter((post) => {
+  return activePosts.value.filter((post) => {
     const matchesAuthor = !selectedAuthorId.value || post.author?.id === selectedAuthorId.value
     const matchesTag = !selectedTag.value || post.tags.includes(selectedTag.value)
 
@@ -39,10 +49,83 @@ const filteredPosts = computed(() => {
 })
 const hasActiveFilters = computed(() => Boolean(selectedAuthorId.value || selectedTag.value))
 const hasFilteredPosts = computed(() => filteredPosts.value.length > 0)
+const totalPresentationPages = computed(() => {
+  return Math.max(1, Math.ceil(filteredPosts.value.length / PRESENTATION_POSTS_PER_PAGE))
+})
+const visiblePosts = computed(() => {
+  const startIndex = (currentPage.value - 1) * PRESENTATION_POSTS_PER_PAGE
+  return filteredPosts.value.slice(startIndex, startIndex + PRESENTATION_POSTS_PER_PAGE)
+})
+const hasSearchState = computed(() => Boolean(
+  searchInput.value || activeSearchTerm.value || searchErrorMessage.value || isSearching.value,
+))
+const emptyResultsMessage = computed(() => {
+  if (activePosts.value.length === 0 && activeSearchTerm.value) {
+    return `No posts found for “${activeSearchTerm.value}”.`
+  }
+
+  return 'No posts match the selected filters.'
+})
+
+async function submitSearch() {
+  const searchTerm = searchInput.value.trim()
+
+  if (!searchTerm) {
+    clearSearch()
+    return
+  }
+
+  const requestId = ++latestSearchRequestId
+  isSearching.value = true
+  searchErrorMessage.value = ''
+
+  try {
+    const matchingPosts = await searchPosts(searchTerm)
+
+    if (requestId !== latestSearchRequestId) {
+      return
+    }
+
+    activePosts.value = matchingPosts
+    activeSearchTerm.value = searchTerm
+    currentPage.value = 1
+  }
+  catch (error) {
+    if (requestId !== latestSearchRequestId) {
+      return
+    }
+
+    searchErrorMessage.value = getErrorMessage(error)
+  }
+  finally {
+    if (requestId === latestSearchRequestId) {
+      isSearching.value = false
+    }
+  }
+}
+
+function clearSearch() {
+  latestSearchRequestId += 1
+  searchInput.value = ''
+  activeSearchTerm.value = ''
+  searchErrorMessage.value = ''
+  isSearching.value = false
+  activePosts.value = basePosts.value
+  currentPage.value = 1
+}
 
 function resetFilters() {
   selectedAuthorId.value = ''
   selectedTag.value = ''
+  currentPage.value = 1
+}
+
+function goToPreviousPage() {
+  currentPage.value = Math.max(1, currentPage.value - 1)
+}
+
+function goToNextPage() {
+  currentPage.value = Math.min(totalPresentationPages.value, currentPage.value + 1)
 }
 
 function formatPublishedAt(value: string): string {
@@ -64,10 +147,13 @@ async function fetchPosts() {
   errorMessage.value = ''
 
   try {
-    posts.value = await loadAllPosts()
+    const loadedPosts = await loadAllPosts()
+    basePosts.value = loadedPosts
+    activePosts.value = loadedPosts
   }
   catch (error) {
-    posts.value = []
+    basePosts.value = []
+    activePosts.value = []
     errorMessage.value = getErrorMessage(error)
   }
   finally {
@@ -77,6 +163,16 @@ async function fetchPosts() {
 
 onMounted(() => {
   fetchPosts()
+})
+
+watch([selectedAuthorId, selectedTag], () => {
+  currentPage.value = 1
+})
+
+watch(totalPresentationPages, (totalPages) => {
+  if (currentPage.value > totalPages) {
+    currentPage.value = totalPages
+  }
 })
 </script>
 
@@ -100,7 +196,7 @@ onMounted(() => {
           <div>
             <h1 id="post-filters-title">Explore posts</h1>
             <p role="status" aria-live="polite">
-              {{ filteredPosts.length }} of {{ posts.length }} posts
+              {{ filteredPosts.length }} of {{ activePosts.length }} posts
             </p>
           </div>
 
@@ -113,6 +209,49 @@ onMounted(() => {
             Clear filters
           </button>
         </div>
+
+        <form class="home-view__search" role="search" @submit.prevent="submitSearch">
+          <label class="home-view__filter-field home-view__search-field">
+            <span>Search posts</span>
+            <input
+              v-model="searchInput"
+              class="home-view__input"
+              type="search"
+              name="post-search"
+              placeholder="Search titles and content"
+              autocomplete="off"
+            >
+          </label>
+
+          <button
+            class="home-view__search-submit"
+            type="submit"
+            :disabled="!searchInput.trim()"
+          >
+            {{ isSearching ? 'Searching...' : 'Search' }}
+          </button>
+
+          <button
+            v-if="hasSearchState"
+            class="home-view__reset"
+            type="button"
+            @click="clearSearch"
+          >
+            Clear search
+          </button>
+        </form>
+
+        <p v-if="isSearching" class="home-view__search-feedback" role="status">
+          Searching posts...
+        </p>
+
+        <p
+          v-else-if="searchErrorMessage"
+          class="home-view__search-feedback home-view__search-feedback--error"
+          role="alert"
+        >
+          {{ searchErrorMessage }}
+        </p>
 
         <div class="home-view__filter-fields">
           <label class="home-view__filter-field">
@@ -138,15 +277,28 @@ onMounted(() => {
       </section>
 
       <section v-if="!hasFilteredPosts" class="home-view__state home-view__state--filtered">
-        <p>No posts match the selected filters.</p>
-        <button class="home-view__reset" type="button" @click="resetFilters">
+        <p>{{ emptyResultsMessage }}</p>
+        <button
+          v-if="hasActiveFilters"
+          class="home-view__reset"
+          type="button"
+          @click="resetFilters"
+        >
           Clear filters
+        </button>
+        <button
+          v-else-if="activeSearchTerm"
+          class="home-view__reset"
+          type="button"
+          @click="clearSearch"
+        >
+          Clear search
         </button>
       </section>
 
       <section v-else class="home-view__list" aria-label="Posts feed">
         <RouterLink
-          v-for="post in filteredPosts"
+          v-for="post in visiblePosts"
           :key="post.id"
           class="post-card"
           :to="`/posts/${post.id}`"
@@ -168,6 +320,34 @@ onMounted(() => {
           </ul>
         </RouterLink>
       </section>
+
+      <nav
+        v-if="hasFilteredPosts && totalPresentationPages > 1"
+        class="home-view__pagination"
+        aria-label="Posts pagination"
+      >
+        <button
+          class="home-view__pagination-button"
+          type="button"
+          :disabled="currentPage === 1"
+          @click="goToPreviousPage"
+        >
+          Previous
+        </button>
+
+        <p aria-live="polite">
+          Page {{ currentPage }} of {{ totalPresentationPages }}
+        </p>
+
+        <button
+          class="home-view__pagination-button"
+          type="button"
+          :disabled="currentPage === totalPresentationPages"
+          @click="goToNextPage"
+        >
+          Next
+        </button>
+      </nav>
     </template>
   </main>
 </template>
@@ -182,6 +362,42 @@ onMounted(() => {
 .home-view__list {
   display: grid;
   gap: 1rem;
+}
+
+.home-view__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.home-view__pagination-button {
+  padding: 0.7rem 1rem;
+  color: var(--color-secondary);
+  background: rgba(255, 248, 238, 0.9);
+  border: 1px solid rgba(47, 108, 99, 0.22);
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.home-view__pagination-button:hover:not(:disabled),
+.home-view__pagination-button:focus-visible {
+  outline: none;
+  background: rgba(47, 108, 99, 0.12);
+  border-color: rgba(47, 108, 99, 0.36);
+  transform: translateY(-1px);
+}
+
+.home-view__pagination-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
 }
 
 .home-view__filters {
@@ -223,6 +439,15 @@ onMounted(() => {
   gap: var(--space-4);
 }
 
+.home-view__search {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.home-view__search-field {
+  min-width: 0;
+}
+
 .home-view__filter-field {
   display: grid;
   gap: var(--space-2);
@@ -234,25 +459,79 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.home-view__select {
+.home-view__select,
+.home-view__input {
   width: 100%;
   padding: 0.85rem 2.5rem 0.85rem 1rem;
   color: var(--color-heading);
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(36, 28, 21, 0.14);
   border-radius: 1rem;
-  cursor: pointer;
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease,
     transform 120ms ease;
 }
 
-.home-view__select:focus-visible {
+.home-view__select:focus-visible,
+.home-view__input:focus-visible {
   outline: none;
   border-color: rgba(47, 108, 99, 0.45);
   box-shadow: 0 0 0 4px rgba(47, 108, 99, 0.14);
   transform: translateY(-1px);
+}
+
+.home-view__select {
+  cursor: pointer;
+}
+
+.home-view__input {
+  cursor: text;
+}
+
+.home-view__input::placeholder {
+  color: rgba(82, 67, 57, 0.72);
+}
+
+.home-view__search-submit {
+  padding: 0.85rem 1.25rem;
+  color: #fff8ee;
+  background: linear-gradient(135deg, #203a34, #2f6c63);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 14px 24px rgba(32, 58, 52, 0.16);
+  cursor: pointer;
+  font-weight: 700;
+  transition:
+    filter 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.home-view__search-submit:hover:not(:disabled),
+.home-view__search-submit:focus-visible {
+  outline: none;
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow: 0 18px 28px rgba(32, 58, 52, 0.2);
+}
+
+.home-view__search-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.home-view__search-feedback {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  background: rgba(255, 255, 255, 0.56);
+  border-radius: var(--radius-sm);
+}
+
+.home-view__search-feedback--error {
+  color: var(--color-primary);
+  border: 1px solid rgba(177, 77, 47, 0.28);
 }
 
 .home-view__reset {
@@ -371,6 +650,11 @@ onMounted(() => {
 }
 
 @media (min-width: 900px) {
+  .home-view__search {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: end;
+  }
+
   .home-view__filter-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -388,6 +672,17 @@ onMounted(() => {
 
   .home-view__reset {
     width: 100%;
+  }
+
+  .home-view__pagination {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-view__pagination p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
   }
 }
 </style>

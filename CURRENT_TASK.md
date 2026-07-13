@@ -1,10 +1,11 @@
-Title: Anadir filtros locales en Home
+Title: Anadir busqueda remota de posts en Home
 
 Status: DONE
 
 Plan:
-- Cargar en la home las colecciones completas de posts y usuarios sin parametros de filtrado, y derivar de esa base local los autores y tags disponibles sin mezclar aun la futura busqueda remota.
-- Incorporar controles de filtro simples y orientados a producto para autor y tags, manteniendo la interfaz limpia y coherente con el enfoque visual aplicado en login y home.
-- Aplicar ambos filtros exclusivamente sobre la coleccion completa ya cargada, asegurando que puedan combinarse entre si y que los estados vacios reflejen correctamente cuando no haya coincidencias.
-- Anadir una accion clara para resetear filtros y volver rapidamente al listado completo sin recargar datos.
-- Validar el resultado con `npm run typecheck` y `npm run build`, dejando la home lista para encadenar la tarea 9 de busqueda remota.
+- Incorporar en Home un campo de busqueda con envio explicito y accion para limpiarlo, separando el texto en edicion del termino confirmado para evitar peticiones por cada pulsacion.
+- Ejecutar la busqueda confirmada sobre titulo y contenido mediante un unico criterio textual remoto `_where`, usando solo `_page` y `_per_page` como parametros adicionales; al vaciarla, restaurar la coleccion completa ya cargada sin enviar orden, autor o tag al servidor.
+- Mantener autor y tag como filtros exclusivamente locales sobre la coleccion activa completa, conservando opciones estables derivadas de la carga completa y combinando ambos criterios con el resultado de busqueda.
+- Recorrer las paginas remotas de coincidencias antes de aplicar los filtros locales, y gestionar de forma diferenciada la carga, los errores y el estado sin resultados evitando que respuestas antiguas sobrescriban una busqueda mas reciente.
+- Incorporar un paginador visible sobre la coleccion final buscada y filtrada, reiniciando la pagina cuando cambien la busqueda o los filtros y sin enviar estos filtros locales al servidor.
+- Ajustar la interfaz de forma accesible y responsive, y validar el flujo en red junto con `npm run typecheck` y `npm run build`.

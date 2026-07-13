@@ -22,7 +22,6 @@ interface PaginatedResponse<T> {
 export interface PostsCollectionParams {
   page?: number
   perPage?: number
-  searchTerm?: string
 }
 
 export interface PostsCollectionResponse {
@@ -37,12 +36,6 @@ function buildPostsCollectionQuery(params: PostsCollectionParams = {}): string {
     _page: String(params.page ?? 1),
     _per_page: String(params.perPage ?? 10),
   })
-
-  const normalizedSearchTerm = params.searchTerm?.trim()
-
-  if (normalizedSearchTerm) {
-    searchParams.set('q', normalizedSearchTerm)
-  }
 
   return `/posts?${searchParams.toString()}`
 }
@@ -62,6 +55,26 @@ export async function fetchPostsCollection(params: PostsCollectionParams = {}): 
 
 export function fetchAllPosts(): Promise<ApiPost[]> {
   return requestJson<ApiPost[]>('/posts?_sort=-createdAt')
+}
+
+export async function searchPostsPage(
+  searchTerm: string,
+  page: number,
+  perPage: number,
+): Promise<PostsCollectionResponse> {
+  const where = {
+    or: [
+      { title: { contains: searchTerm.trim() } },
+      { body: { contains: searchTerm.trim() } },
+    ],
+  }
+  const searchParams = new URLSearchParams({
+    _where: JSON.stringify(where),
+    _page: String(page),
+    _per_page: String(perPage),
+  })
+  const response = await requestJson<PaginatedResponse<ApiPost>>(`/posts?${searchParams.toString()}`)
+  return normalizeCollectionResponse(response)
 }
 
 export function fetchPostsPreview(): Promise<PostsCollectionResponse> {
