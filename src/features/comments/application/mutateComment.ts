@@ -6,21 +6,38 @@ function toIsoNow(): string {
   return new Date().toISOString()
 }
 
+function normalizeApiId(value: string): string | number {
+  const numericValue = Number(value)
+
+  if (Number.isSafeInteger(numericValue) && String(numericValue) === value) {
+    return numericValue
+  }
+
+  return value
+}
+
 export async function createCommentForPost(input: CreateCommentInput): Promise<CommentRecord> {
   const createdComment = await createComment({
-    postId: input.postId,
-    userId: input.userId,
+    postId: normalizeApiId(input.postId),
+    userId: normalizeApiId(input.userId),
     body: input.body,
     createdAt: toIsoNow(),
   })
+  let author: CommentRecord['author'] = null
 
-  const usersDirectory = await resolveUsersDirectory([createdComment.userId])
+  try {
+    const usersDirectory = await resolveUsersDirectory([createdComment.userId])
+    author = usersDirectory.get(String(createdComment.userId)) ?? null
+  }
+  catch {
+    author = null
+  }
 
   return {
     id: String(createdComment.id),
     postId: String(createdComment.postId),
     body: createdComment.body,
-    author: usersDirectory.get(String(createdComment.userId)) ?? null,
+    author,
     createdAt: createdComment.createdAt,
   }
 }

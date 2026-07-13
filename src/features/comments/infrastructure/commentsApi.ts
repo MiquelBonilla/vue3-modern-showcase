@@ -27,8 +27,8 @@ export interface CommentsCollectionResponse {
 }
 
 export interface CreateCommentPayload {
-  postId: string
-  userId: string
+  postId: string | number
+  userId: string | number
   body: string
   createdAt: string
 }
