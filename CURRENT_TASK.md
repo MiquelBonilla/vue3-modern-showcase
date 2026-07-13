@@ -1,11 +1,10 @@
-Title: Anadir busqueda remota de posts en Home
+Title: Implementar detalle de post y comentarios de solo lectura
 
 Status: DONE
 
 Plan:
-- Incorporar en Home un campo de busqueda con envio explicito y accion para limpiarlo, separando el texto en edicion del termino confirmado para evitar peticiones por cada pulsacion.
-- Ejecutar la busqueda confirmada sobre titulo y contenido mediante un unico criterio textual remoto `_where`, usando solo `_page` y `_per_page` como parametros adicionales; al vaciarla, restaurar la coleccion completa ya cargada sin enviar orden, autor o tag al servidor.
-- Mantener autor y tag como filtros exclusivamente locales sobre la coleccion activa completa, conservando opciones estables derivadas de la carga completa y combinando ambos criterios con el resultado de busqueda.
-- Recorrer las paginas remotas de coincidencias antes de aplicar los filtros locales, y gestionar de forma diferenciada la carga, los errores y el estado sin resultados evitando que respuestas antiguas sobrescriban una busqueda mas reciente.
-- Incorporar un paginador visible sobre la coleccion final buscada y filtrada, reiniciando la pagina cuando cambien la busqueda o los filtros y sin enviar estos filtros locales al servidor.
-- Ajustar la interfaz de forma accesible y responsive, y validar el flujo en red junto con `npm run typecheck` y `npm run build`.
+- Reemplazar el scaffold de `PostDetailView` por un flujo basado en el `postId` de la ruta que cargue el detalle y la primera pagina de comentarios mediante las capas de aplicacion existentes, reiniciando el estado si cambia el parametro.
+- Presentar el post completo con estructura semantica, autor, fecha, tags, contenido y una navegacion clara de vuelta al listado.
+- Incorporar una seccion de comentarios de solo lectura con autor, fecha, contenido, recuento y paginacion, sin incluir aun creacion, edicion ni borrado.
+- Resolver explicitamente los estados de carga, error, post inexistente y comentarios vacios, evitando que respuestas obsoletas de una ruta o pagina anterior sustituyan el estado actual.
+- Ajustar la vista para movil y escritorio con foco y nombres accesibles, y validar detalle, comentarios y paginacion en el navegador junto con `npm run typecheck` y `npm run build`.
