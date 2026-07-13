@@ -21,7 +21,6 @@ export interface PostDetail {
 export interface PostsQuery {
   page?: number
   perPage?: number
-  searchTerm?: string
 }
 
 export interface PostsPage {
@@ -30,5 +29,4 @@ export interface PostsPage {
   perPage: number
   totalItems: number
   totalPages: number
-  searchTerm: string
 }
