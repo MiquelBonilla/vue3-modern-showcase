@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import { loadCommentsPage } from '../../../comments/application/loadCommentsPage'
-import { createCommentForPost } from '../../../comments/application/mutateComment'
+import {
+  createCommentForPost,
+  deleteCommentById,
+  updateCommentBody,
+} from '../../../comments/application/mutateComment'
 import type { CommentRecord } from '../../../comments/domain/comment'
+import CommentCard from '../../../comments/ui/CommentCard.vue'
 import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
 import { loadPostDetail } from '../../../posts/application/loadPostDetail'
 import type { PostDetail } from '../../../posts/domain/post'
@@ -30,9 +35,18 @@ const commentSubmissionError = ref('')
 const commentSuccessMessage = ref('')
 const isCommentSubmitting = ref(false)
 const isCommentSessionExpired = ref(false)
+const activeUserId = ref('')
+const editingCommentId = ref<string | null>(null)
+const editCommentBody = ref('')
+const editValidationMessage = ref('')
+const pendingDeleteCommentId = ref<string | null>(null)
+const activeCommentMutation = ref<{ commentId: string, type: 'delete' | 'update' } | null>(null)
+const commentActionErrors = ref<Record<string, string>>({})
+const commentActionSessionExpired = ref<Record<string, boolean>>({})
 let latestPostRequestId = 0
 let latestCommentsRequestId = 0
 let latestCommentMutationId = 0
+let latestManagementMutationId = 0
 
 function formatPublishedAt(value: string): string {
   const date = new Date(value)
@@ -76,23 +90,26 @@ async function fetchCommentsPage(requestedPostId: string, page: number, postRequ
       postRequestId !== latestPostRequestId
       || commentsRequestId !== latestCommentsRequestId
     ) {
-      return
+      return false
     }
 
     comments.value = response.items
     commentsPage.value = response.page
     commentsTotalItems.value = response.totalItems
     commentsTotalPages.value = Math.max(1, response.totalPages)
+    activeUserId.value = recoverAuthSession()?.user.id ?? ''
+    return true
   }
   catch (error) {
     if (
       postRequestId !== latestPostRequestId
       || commentsRequestId !== latestCommentsRequestId
     ) {
-      return
+      return false
     }
 
     commentsErrorMessage.value = getErrorMessage(error)
+    return false
   }
   finally {
     if (
@@ -148,19 +165,286 @@ function retryComments() {
 }
 
 function loadPreviousCommentsPage() {
-  if (isCommentsLoading.value || commentsPage.value <= 1) {
+  if (
+    isCommentsLoading.value
+    || isCommentSubmitting.value
+    || activeCommentMutation.value
+    || commentsPage.value <= 1
+  ) {
     return
   }
 
+  resetCommentManagement()
   void fetchCommentsPage(postId.value, commentsPage.value - 1, latestPostRequestId)
 }
 
 function loadNextCommentsPage() {
-  if (isCommentsLoading.value || commentsPage.value >= commentsTotalPages.value) {
+  if (
+    isCommentsLoading.value
+    || isCommentSubmitting.value
+    || activeCommentMutation.value
+    || commentsPage.value >= commentsTotalPages.value
+  ) {
     return
   }
 
+  resetCommentManagement()
   void fetchCommentsPage(postId.value, commentsPage.value + 1, latestPostRequestId)
+}
+
+function isOwnComment(comment: CommentRecord): boolean {
+  return Boolean(activeUserId.value && comment.userId === activeUserId.value)
+}
+
+function focusCommentsHeading() {
+  document.getElementById('comments-title')?.focus()
+}
+
+function clearCommentActionFeedback(commentId: string) {
+  const nextErrors = { ...commentActionErrors.value }
+  const nextExpired = { ...commentActionSessionExpired.value }
+  delete nextErrors[commentId]
+  delete nextExpired[commentId]
+  commentActionErrors.value = nextErrors
+  commentActionSessionExpired.value = nextExpired
+}
+
+function setCommentActionError(commentId: string, message: string, sessionExpired = false) {
+  commentActionErrors.value = {
+    ...commentActionErrors.value,
+    [commentId]: message,
+  }
+  commentActionSessionExpired.value = {
+    ...commentActionSessionExpired.value,
+    [commentId]: sessionExpired,
+  }
+}
+
+function resetCommentManagement() {
+  latestManagementMutationId += 1
+  editingCommentId.value = null
+  editCommentBody.value = ''
+  editValidationMessage.value = ''
+  pendingDeleteCommentId.value = null
+  activeCommentMutation.value = null
+  commentActionErrors.value = {}
+  commentActionSessionExpired.value = {}
+}
+
+function startEditingComment(comment: CommentRecord) {
+  if (activeCommentMutation.value || isCommentSubmitting.value) {
+    return
+  }
+
+  editingCommentId.value = comment.id
+  editCommentBody.value = comment.body
+  editValidationMessage.value = ''
+  pendingDeleteCommentId.value = null
+  clearCommentActionFeedback(comment.id)
+  void nextTick(() => {
+    document.getElementById(`edit-comment-${comment.id}`)?.focus()
+  })
+}
+
+function cancelEditingComment() {
+  const commentId = editingCommentId.value
+  editingCommentId.value = null
+  editCommentBody.value = ''
+  editValidationMessage.value = ''
+
+  if (commentId) {
+    void nextTick(() => {
+      document.getElementById(`edit-comment-action-${commentId}`)?.focus()
+    })
+  }
+}
+
+function requestCommentDeletion(comment: CommentRecord) {
+  if (activeCommentMutation.value || isCommentSubmitting.value) {
+    return
+  }
+
+  pendingDeleteCommentId.value = comment.id
+  cancelEditingComment()
+  clearCommentActionFeedback(comment.id)
+  void nextTick(() => {
+    document.getElementById(`confirm-delete-comment-${comment.id}`)?.focus()
+  })
+}
+
+function cancelCommentDeletion() {
+  const commentId = pendingDeleteCommentId.value
+  pendingDeleteCommentId.value = null
+
+  if (commentId) {
+    void nextTick(() => {
+      document.getElementById(`delete-comment-action-${commentId}`)?.focus()
+    })
+  }
+}
+
+function resolveManagementSession(comment: CommentRecord) {
+  const session = recoverAuthSession()
+  activeUserId.value = session?.user.id ?? ''
+
+  if (!session) {
+    setCommentActionError(comment.id, 'Your session has expired. Sign in again to continue.', true)
+    return null
+  }
+
+  if (session.user.id !== comment.userId) {
+    setCommentActionError(comment.id, 'You can only manage your own comments.')
+    return null
+  }
+
+  return session
+}
+
+async function saveCommentEdit(comment: CommentRecord) {
+  if (activeCommentMutation.value || isCommentSubmitting.value) {
+    return
+  }
+
+  const normalizedBody = editCommentBody.value.trim()
+
+  if (!normalizedBody) {
+    editValidationMessage.value = 'The comment cannot be empty.'
+    return
+  }
+
+  if (!resolveManagementSession(comment)) {
+    return
+  }
+
+  const mutationId = ++latestManagementMutationId
+  const postRequestId = latestPostRequestId
+  const commentsRequestId = latestCommentsRequestId
+  let shouldRestoreFocus = false
+  activeCommentMutation.value = { commentId: comment.id, type: 'update' }
+  editValidationMessage.value = ''
+  clearCommentActionFeedback(comment.id)
+
+  try {
+    await updateCommentBody({
+      commentId: comment.id,
+      body: normalizedBody,
+    })
+
+    if (
+      mutationId !== latestManagementMutationId
+      || postRequestId !== latestPostRequestId
+      || commentsRequestId !== latestCommentsRequestId
+    ) {
+      return
+    }
+
+    editingCommentId.value = null
+    editCommentBody.value = ''
+    const reloaded = await fetchCommentsPage(postId.value, commentsPage.value, postRequestId)
+
+    shouldRestoreFocus = reloaded
+  }
+  catch (error) {
+    if (
+      mutationId !== latestManagementMutationId
+      || postRequestId !== latestPostRequestId
+      || commentsRequestId !== latestCommentsRequestId
+    ) {
+      return
+    }
+
+    setCommentActionError(comment.id, getErrorMessage(error))
+  }
+  finally {
+    if (mutationId === latestManagementMutationId && postRequestId === latestPostRequestId) {
+      activeCommentMutation.value = null
+    }
+  }
+
+  if (!shouldRestoreFocus) {
+    return
+  }
+
+  await nextTick()
+
+  if (
+    mutationId !== latestManagementMutationId
+    || postRequestId !== latestPostRequestId
+    || activeCommentMutation.value
+  ) {
+    return
+  }
+
+  const editAction = document.getElementById(`edit-comment-action-${comment.id}`)
+
+  if (editAction) {
+    editAction.focus()
+  }
+  else {
+    focusCommentsHeading()
+  }
+}
+
+async function confirmCommentDeletion(comment: CommentRecord) {
+  if (activeCommentMutation.value || isCommentSubmitting.value) {
+    return
+  }
+
+  if (!resolveManagementSession(comment)) {
+    return
+  }
+
+  const mutationId = ++latestManagementMutationId
+  const postRequestId = latestPostRequestId
+  const commentsRequestId = latestCommentsRequestId
+  const totalItemsBeforeDeletion = commentsTotalItems.value
+  activeCommentMutation.value = { commentId: comment.id, type: 'delete' }
+  clearCommentActionFeedback(comment.id)
+
+  try {
+    await deleteCommentById(comment.id)
+
+    if (
+      mutationId !== latestManagementMutationId
+      || postRequestId !== latestPostRequestId
+      || commentsRequestId !== latestCommentsRequestId
+    ) {
+      return
+    }
+
+    const nextTotalItems = Math.max(0, totalItemsBeforeDeletion - 1)
+    const nextTotalPages = Math.max(1, Math.ceil(nextTotalItems / COMMENTS_PER_PAGE))
+    const targetPage = Math.min(commentsPage.value, nextTotalPages)
+    pendingDeleteCommentId.value = null
+    commentsTotalItems.value = nextTotalItems
+    commentsTotalPages.value = nextTotalPages
+    const reloaded = await fetchCommentsPage(postId.value, targetPage, postRequestId)
+
+    if (
+      reloaded
+      && mutationId === latestManagementMutationId
+      && postRequestId === latestPostRequestId
+    ) {
+      await nextTick()
+      focusCommentsHeading()
+    }
+  }
+  catch (error) {
+    if (
+      mutationId !== latestManagementMutationId
+      || postRequestId !== latestPostRequestId
+      || commentsRequestId !== latestCommentsRequestId
+    ) {
+      return
+    }
+
+    setCommentActionError(comment.id, getErrorMessage(error))
+  }
+  finally {
+    if (mutationId === latestManagementMutationId && postRequestId === latestPostRequestId) {
+      activeCommentMutation.value = null
+    }
+  }
 }
 
 function resetCommentComposer() {
@@ -180,7 +464,7 @@ function handleCommentInput() {
 }
 
 async function submitComment() {
-  if (isCommentSubmitting.value) {
+  if (isCommentSubmitting.value || activeCommentMutation.value) {
     return
   }
 
@@ -194,10 +478,13 @@ async function submitComment() {
   const session = recoverAuthSession()
 
   if (!session) {
+    activeUserId.value = ''
     isCommentSessionExpired.value = true
     commentSubmissionError.value = 'Your session has expired. Sign in again to publish.'
     return
   }
+
+  activeUserId.value = session.user.id
 
   const mutationId = ++latestCommentMutationId
   const postRequestId = latestPostRequestId
@@ -253,6 +540,7 @@ async function submitComment() {
 }
 
 watch(postId, (requestedPostId) => {
+  resetCommentManagement()
   resetCommentComposer()
   void fetchPostView(requestedPostId)
 }, { immediate: true })
@@ -311,7 +599,7 @@ watch(postId, (requestedPostId) => {
         <header class="post-detail-view__comments-header">
           <div>
             <p class="post-detail-view__eyebrow">Discussion</p>
-            <h2 id="comments-title">Comments</h2>
+            <h2 id="comments-title" tabindex="-1">Comments</h2>
           </div>
           <p>{{ commentsTotalItems }} total</p>
         </header>
@@ -337,13 +625,28 @@ watch(postId, (requestedPostId) => {
 
         <ol v-else class="post-detail-view__comments-list">
           <li v-for="comment in comments" :key="comment.id">
-            <article class="comment-card">
-              <header class="comment-card__meta">
-                <strong>{{ comment.author?.username ?? 'Unknown author' }}</strong>
-                <time :datetime="comment.createdAt">{{ formatPublishedAt(comment.createdAt) }}</time>
-              </header>
-              <p>{{ comment.body }}</p>
-            </article>
+            <CommentCard
+              :comment="comment"
+              :can-manage="isOwnComment(comment)"
+              :is-editing="editingCommentId === comment.id"
+              :is-delete-pending="pendingDeleteCommentId === comment.id"
+              :is-busy="isCommentSubmitting || Boolean(activeCommentMutation)"
+              :is-updating="activeCommentMutation?.commentId === comment.id && activeCommentMutation.type === 'update'"
+              :is-deleting="activeCommentMutation?.commentId === comment.id && activeCommentMutation.type === 'delete'"
+              :edit-body="editingCommentId === comment.id ? editCommentBody : ''"
+              :edit-validation-message="editingCommentId === comment.id ? editValidationMessage : ''"
+              :action-error="commentActionErrors[comment.id] ?? ''"
+              :session-expired="commentActionSessionExpired[comment.id] ?? false"
+              :formatted-date="formatPublishedAt(comment.createdAt)"
+              @start-edit="startEditingComment(comment)"
+              @cancel-edit="cancelEditingComment"
+              @save-edit="saveCommentEdit(comment)"
+              @request-delete="requestCommentDeletion(comment)"
+              @cancel-delete="cancelCommentDeletion"
+              @confirm-delete="confirmCommentDeletion(comment)"
+              @clear-edit-validation="editValidationMessage = ''"
+              @update:edit-body="editCommentBody = $event"
+            />
           </li>
         </ol>
 
@@ -355,7 +658,7 @@ watch(postId, (requestedPostId) => {
           <button
             class="post-detail-view__pagination-button"
             type="button"
-            :disabled="isCommentsLoading || commentsPage === 1"
+            :disabled="isCommentsLoading || isCommentSubmitting || Boolean(activeCommentMutation) || commentsPage === 1"
             @click="loadPreviousCommentsPage"
           >
             Previous
@@ -368,7 +671,7 @@ watch(postId, (requestedPostId) => {
           <button
             class="post-detail-view__pagination-button"
             type="button"
-            :disabled="isCommentsLoading || commentsPage === commentsTotalPages"
+            :disabled="isCommentsLoading || isCommentSubmitting || Boolean(activeCommentMutation) || commentsPage === commentsTotalPages"
             @click="loadNextCommentsPage"
           >
             Next
@@ -425,7 +728,7 @@ watch(postId, (requestedPostId) => {
           <button
             class="comment-form__submit"
             type="submit"
-            :disabled="isCommentSubmitting || isCommentsLoading || Boolean(commentsErrorMessage)"
+            :disabled="isCommentSubmitting || Boolean(activeCommentMutation) || Boolean(editingCommentId) || Boolean(pendingDeleteCommentId) || isCommentsLoading || Boolean(commentsErrorMessage)"
           >
             {{ isCommentSubmitting ? 'Publishing...' : 'Publish comment' }}
           </button>
@@ -507,8 +810,7 @@ watch(postId, (requestedPostId) => {
     radial-gradient(circle at bottom left, rgba(177, 77, 47, 0.08), transparent 28%);
 }
 
-.post-detail-view__meta,
-.comment-card__meta {
+.post-detail-view__meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -697,28 +999,6 @@ watch(postId, (requestedPostId) => {
   list-style: none;
 }
 
-.comment-card {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(36, 28, 21, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.comment-card__meta {
-  justify-content: space-between;
-}
-
-.comment-card__meta strong {
-  color: var(--color-heading);
-}
-
-.comment-card > p {
-  color: var(--color-text);
-  white-space: pre-wrap;
-}
-
 .post-detail-view__pagination {
   display: flex;
   align-items: center;
@@ -778,5 +1058,6 @@ watch(postId, (requestedPostId) => {
   .comment-form__submit {
     width: 100%;
   }
+
 }
 </style>

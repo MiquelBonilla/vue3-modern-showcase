@@ -3,6 +3,7 @@ import type { UserProfile } from '../../../shared/lib/usersApi'
 export interface CommentRecord {
   id: string
   postId: string
+  userId: string
   body: string
   author: UserProfile | null
   createdAt: string
