@@ -1,10 +1,10 @@
-Title: Permitir editar y eliminar comentarios propios
+Title: Anadir cabecera autenticada y cierre de sesion
 
 Status: DONE
 
 Plan:
-- Hacer explicita y estable la identidad propietaria en el modelo normalizado de comentario, y mostrar acciones de gestion solo cuando coincida con el usuario de la sesion activa.
-- Incorporar edicion inline con cancelar, validacion del contenido y guardado mediante `updateCommentBody`, manteniendo el texto original hasta que la operacion termine correctamente.
-- Incorporar una confirmacion accesible antes de eliminar y ejecutar el borrado mediante `deleteCommentById`, sin aplicar cambios optimistas.
-- Reconciliar tras cada mutacion la lista, el recuento y la pagina actual; si al borrar desaparece la ultima pagina, cargar la pagina valida anterior.
-- Gestionar por comentario los estados de proceso, error y sesion expirada, evitar acciones duplicadas o respuestas obsoletas, y validar permisos visibles, persistencia y bordes de paginacion en el navegador junto con `npm run typecheck` y `npm run build`.
+- Convertir `AppShell` en el contenedor de navegacion de la zona protegida, mostrando la cabecera solo en rutas autenticadas y manteniendo la pantalla de login libre de contenido privado.
+- Incorporar una identidad de producto enlazada al listado y un resumen accesible del usuario activo con avatar y nombre, reutilizando los datos de la sesion recuperada.
+- Anadir una accion visible de cierre de sesion que use `logout` y reemplace la ruta actual por login, sin permitir volver a contenido protegido mediante el historial.
+- Mantener sincronizados cabecera, ruta y sesion tras login, navegacion directa, expiracion detectada y logout, evitando duplicar estado global innecesario.
+- Ajustar la cabecera para movil y escritorio con navegacion por teclado y foco visible, y validar rutas publicas/protegidas, persistencia y cierre de sesion en el navegador junto con `npm run typecheck` y `npm run build`.
