@@ -16,6 +16,7 @@ export async function loadCommentsPage(query: CommentsQuery): Promise<CommentsPa
   const items: CommentRecord[] = response.items.map((comment) => ({
     id: String(comment.id),
     postId: String(comment.postId),
+    userId: String(comment.userId),
     body: comment.body,
     author: usersDirectory.get(String(comment.userId)) ?? null,
     createdAt: comment.createdAt,

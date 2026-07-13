@@ -36,6 +36,7 @@ export async function createCommentForPost(input: CreateCommentInput): Promise<C
   return {
     id: String(createdComment.id),
     postId: String(createdComment.postId),
+    userId: String(createdComment.userId),
     body: createdComment.body,
     author,
     createdAt: createdComment.createdAt,
@@ -44,13 +45,22 @@ export async function createCommentForPost(input: CreateCommentInput): Promise<C
 
 export async function updateCommentBody(input: UpdateCommentInput): Promise<CommentRecord> {
   const updatedComment = await updateComment(input.commentId, input.body)
-  const usersDirectory = await resolveUsersDirectory([updatedComment.userId])
+  let author: CommentRecord['author'] = null
+
+  try {
+    const usersDirectory = await resolveUsersDirectory([updatedComment.userId])
+    author = usersDirectory.get(String(updatedComment.userId)) ?? null
+  }
+  catch {
+    author = null
+  }
 
   return {
     id: String(updatedComment.id),
     postId: String(updatedComment.postId),
+    userId: String(updatedComment.userId),
     body: updatedComment.body,
-    author: usersDirectory.get(String(updatedComment.userId)) ?? null,
+    author,
     createdAt: updatedComment.createdAt,
   }
 }
