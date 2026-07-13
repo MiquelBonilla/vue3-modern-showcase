@@ -60,6 +60,10 @@ export async function fetchPostsCollection(params: PostsCollectionParams = {}): 
   return normalizeCollectionResponse(response)
 }
 
+export function fetchAllPosts(): Promise<ApiPost[]> {
+  return requestJson<ApiPost[]>('/posts?_sort=-createdAt')
+}
+
 export function fetchPostsPreview(): Promise<PostsCollectionResponse> {
   return fetchPostsCollection({ page: 1, perPage: 6 })
 }
