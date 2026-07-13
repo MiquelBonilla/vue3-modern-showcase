@@ -1,4 +1,4 @@
-import { requestJson } from '../../../shared/lib/http'
+import { HttpError, requestJson } from '../../../shared/lib/http'
 
 export interface ApiPost {
   id: string | number
@@ -82,6 +82,14 @@ export function fetchPostsPreview(): Promise<PostsCollectionResponse> {
 }
 
 export async function fetchPostById(postId: string): Promise<ApiPost | null> {
-  const posts = await requestJson<ApiPost[]>(`/posts?id=${encodeURIComponent(postId)}`)
-  return posts[0] ?? null
+  try {
+    return await requestJson<ApiPost>(`/posts/${encodeURIComponent(postId)}`)
+  }
+  catch (error) {
+    if (error instanceof HttpError && error.status === 404) {
+      return null
+    }
+
+    throw error
+  }
 }
