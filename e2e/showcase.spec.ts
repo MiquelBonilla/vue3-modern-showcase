@@ -15,6 +15,40 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => window.localStorage.clear())
 })
 
+test('serves the application document metadata and assets', async ({
+  page,
+  request,
+}) => {
+  await expect(page).toHaveTitle('Vue 3 Modern Showcase')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    'A modern Vue 3 showcase for exploring posts and conversations.',
+  )
+  await expect(
+    page.locator('script[type="module"][src="/src/main.ts"]'),
+  ).toHaveCount(1)
+  await expect(page.locator('#app')).not.toBeEmpty()
+
+  const faviconLink = page.locator('link[rel="icon"]')
+
+  await expect(faviconLink).toHaveCount(1)
+  await expect(faviconLink).toHaveAttribute('href', '/favicon.ico')
+
+  const faviconHref = await faviconLink.getAttribute('href')
+
+  if (!faviconHref) {
+    throw new Error('The favicon link must define an href')
+  }
+
+  const faviconResponse = await request.get(faviconHref)
+  const faviconBody = await faviconResponse.body()
+
+  expect(faviconResponse.ok()).toBe(true)
+  expect(faviconResponse.headers()['content-type']).toContain('image/x-icon')
+  expect(faviconBody.byteLength).toBeGreaterThan(0)
+})
+
 test('protects private routes and supports login and logout', async ({
   page,
 }) => {
