@@ -18,11 +18,6 @@ export interface PostDetail {
   createdAt: string
 }
 
-export interface PostsQuery {
-  page?: number
-  perPage?: number
-}
-
 export interface PostsPage {
   items: PostSummary[]
   page: number

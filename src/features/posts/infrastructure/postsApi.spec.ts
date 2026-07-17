@@ -1,12 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiContractError } from '../../../shared/lib/apiContract'
 import { HttpError, requestJson } from '../../../shared/lib/http'
-import {
-  fetchAllPosts,
-  fetchPostById,
-  fetchPostsCollection,
-  searchPostsPage,
-} from './postsApi'
+import { fetchAllPosts, fetchPostById, searchPostsPage } from './postsApi'
 
 vi.mock('../../../shared/lib/http', async (importOriginal) => {
   const original =
@@ -65,7 +60,7 @@ describe('postsApi', () => {
     [{ data: [], pages: -1 }, 'pages', 'non-negative integer'],
   ])('rejects malformed post pages', async (payload, path, expected) => {
     vi.mocked(requestJson).mockResolvedValue(payload)
-    await expect(fetchPostsCollection()).rejects.toEqual(
+    await expect(searchPostsPage('vue', 1, 6)).rejects.toEqual(
       new ApiContractError('posts page', path, expected),
     )
   })

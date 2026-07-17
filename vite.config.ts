@@ -22,7 +22,6 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/main.ts',
         'src/shared/test/**',
-        'src/core/config/architecture.ts',
         'scripts/**/*.spec.ts',
         'scripts/json-server-internals.d.ts',
       ],
