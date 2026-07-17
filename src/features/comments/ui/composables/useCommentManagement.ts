@@ -3,18 +3,15 @@ import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import { deleteCommentById, updateCommentBody } from '../../application/mutateComment'
 import type { CommentRecord, UpdateCommentInput } from '../../domain/comment'
-import { COMMENTS_PER_PAGE } from './useCommentsPagination'
 
 interface CommentManagementOptions {
   postId: Ref<string>
   activeUserId: Ref<string>
-  commentsPage: Ref<number>
-  commentsTotalItems: Ref<number>
-  commentsTotalPages: Ref<number>
   isComposerSubmitting: () => boolean
   commentsRequestId: () => number
-  reloadPage: (postId: string, page: number) => Promise<boolean>
-  updateComment?: (input: UpdateCommentInput) => Promise<unknown>
+  onUpdated: (comment: CommentRecord) => void
+  onDeleted: (postId: string, commentId: string) => Promise<boolean>
+  updateComment?: (input: UpdateCommentInput) => Promise<CommentRecord>
   deleteComment?: (commentId: string) => Promise<void>
   recoverSession?: typeof recoverAuthSession
   focusElement?: (id: string) => boolean
@@ -133,11 +130,12 @@ export function useCommentManagement(options: CommentManagementOptions) {
     clearActionFeedback(comment.id)
 
     try {
-      await updateComment({ commentId: comment.id, body: normalizedBody })
+      const updatedComment = await updateComment({ commentId: comment.id, body: normalizedBody })
       if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
       editingCommentId.value = null
       editBody.value = ''
-      shouldRestoreFocus = await options.reloadPage(requestedPostId, options.commentsPage.value)
+      options.onUpdated(updatedComment)
+      shouldRestoreFocus = true
     }
     catch (error) {
       if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
@@ -160,20 +158,14 @@ export function useCommentManagement(options: CommentManagementOptions) {
     const currentMutationId = ++mutationId
     const requestedPostId = options.postId.value
     const commentsRequestId = options.commentsRequestId()
-    const totalBeforeDeletion = options.commentsTotalItems.value
     activeMutation.value = { commentId: comment.id, type: 'delete' }
     clearActionFeedback(comment.id)
 
     try {
       await deleteComment(comment.id)
       if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
-      const nextTotal = Math.max(0, totalBeforeDeletion - 1)
-      const nextPages = Math.max(1, Math.ceil(nextTotal / COMMENTS_PER_PAGE))
-      const targetPage = Math.min(options.commentsPage.value, nextPages)
       pendingDeleteCommentId.value = null
-      options.commentsTotalItems.value = nextTotal
-      options.commentsTotalPages.value = nextPages
-      const reloaded = await options.reloadPage(requestedPostId, targetPage)
+      const reloaded = await options.onDeleted(requestedPostId, comment.id)
       if (reloaded && currentMutationId === mutationId && requestedPostId === options.postId.value) {
         await nextTick()
         focusElement('comments-title')

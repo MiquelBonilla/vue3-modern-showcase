@@ -2,17 +2,14 @@ import { ref, type Ref } from 'vue'
 import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import { createCommentForPost } from '../../application/mutateComment'
-import type { CreateCommentInput } from '../../domain/comment'
-import { COMMENTS_PER_PAGE } from './useCommentsPagination'
+import type { CommentRecord, CreateCommentInput } from '../../domain/comment'
 
 interface CommentComposerOptions {
   postId: Ref<string>
   activeUserId: Ref<string>
-  totalItems: Ref<number>
-  totalPages: Ref<number>
   isManagementBusy: () => boolean
-  reloadPage: (postId: string, page: number) => Promise<boolean>
-  createComment?: (input: CreateCommentInput) => Promise<unknown>
+  onCreated: (comment: CommentRecord) => void
+  createComment?: (input: CreateCommentInput) => Promise<CommentRecord>
   recoverSession?: typeof recoverAuthSession
 }
 
@@ -67,7 +64,6 @@ export function useCommentComposer(options: CommentComposerOptions) {
     options.activeUserId.value = session.user.id
     const currentMutationId = ++mutationId
     const requestedPostId = options.postId.value
-    const totalItemsBeforeCreation = options.totalItems.value
     isSubmitting.value = true
     isSessionExpired.value = false
     validationMessage.value = ''
@@ -75,7 +71,7 @@ export function useCommentComposer(options: CommentComposerOptions) {
     successMessage.value = ''
 
     try {
-      await createComment({
+      const createdComment = await createComment({
         postId: requestedPostId,
         userId: session.user.id,
         body: normalizedBody,
@@ -85,13 +81,9 @@ export function useCommentComposer(options: CommentComposerOptions) {
         return
       }
 
-      const nextTotalItems = totalItemsBeforeCreation + 1
-      const targetPage = Math.max(1, Math.ceil(nextTotalItems / COMMENTS_PER_PAGE))
       body.value = ''
       successMessage.value = 'Comment published.'
-      options.totalItems.value = nextTotalItems
-      options.totalPages.value = targetPage
-      await options.reloadPage(requestedPostId, targetPage)
+      options.onCreated(createdComment)
     }
     catch (error) {
       if (currentMutationId !== mutationId || requestedPostId !== options.postId.value) {

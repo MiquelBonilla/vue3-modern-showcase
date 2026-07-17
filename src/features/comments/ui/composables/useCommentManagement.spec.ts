@@ -13,17 +13,15 @@ const comment: CommentRecord = {
 }
 
 function setup(overrides: Record<string, unknown> = {}) {
-  const totalItems = ref(6)
-  const totalPages = ref(2)
-  const reloadPage = vi.fn().mockResolvedValue(true)
+  const onUpdated = vi.fn()
+  const onDeleted = vi.fn().mockResolvedValue(true)
   const management = useCommentManagement({
-    postId: computed(() => 'post-1'), activeUserId: ref('7'), commentsPage: ref(2),
-    commentsTotalItems: totalItems, commentsTotalPages: totalPages,
-    isComposerSubmitting: () => false, commentsRequestId: () => 1,
-    reloadPage, recoverSession: () => session, focusElement: () => true,
+    postId: computed(() => 'post-1'), activeUserId: ref('7'), isComposerSubmitting: () => false,
+    commentsRequestId: () => 1, onUpdated, onDeleted,
+    recoverSession: () => session, focusElement: () => true,
     ...overrides,
   })
-  return { management, totalItems, totalPages, reloadPage }
+  return { management, onUpdated, onDeleted }
 }
 
 describe('useCommentManagement', () => {
@@ -34,16 +32,16 @@ describe('useCommentManagement', () => {
       recoverSession: () => ({ ...session, user: { ...session.user, id: '8' } }),
     })
     management.editBody.value = 'Changed'
-
     await management.saveEdit(comment)
 
     expect(updateComment).not.toHaveBeenCalled()
     expect(management.actionErrors.value[comment.id]).toBe('You can only manage your own comments.')
   })
 
-  it('updates then reloads the current page', async () => {
-    const updateComment = vi.fn().mockResolvedValue(undefined)
-    const { management, reloadPage } = setup({ updateComment })
+  it('applies the returned updated record without reloading pages', async () => {
+    const updated = { ...comment, body: 'Changed' }
+    const updateComment = vi.fn().mockResolvedValue(updated)
+    const { management, onUpdated } = setup({ updateComment })
     management.editingCommentId.value = comment.id
     management.editBody.value = '  Changed  '
 
@@ -51,36 +49,34 @@ describe('useCommentManagement', () => {
     await nextTick()
 
     expect(updateComment).toHaveBeenCalledWith({ commentId: '10', body: 'Changed' })
-    expect(reloadPage).toHaveBeenCalledWith('post-1', 2)
+    expect(onUpdated).toHaveBeenCalledWith(updated)
     expect(management.editingCommentId.value).toBeNull()
   })
 
-  it('deletes, updates totals and moves back from an empty final page', async () => {
+  it('delegates deletion and accumulated-page resynchronization', async () => {
     const deleteComment = vi.fn().mockResolvedValue(undefined)
-    const { management, totalItems, totalPages, reloadPage } = setup({ deleteComment })
+    const { management, onDeleted } = setup({ deleteComment })
 
     await management.confirmDeletion(comment)
 
     expect(deleteComment).toHaveBeenCalledWith('10')
-    expect(totalItems.value).toBe(5)
-    expect(totalPages.value).toBe(1)
-    expect(reloadPage).toHaveBeenCalledWith('post-1', 1)
+    expect(onDeleted).toHaveBeenCalledWith('post-1', '10')
+    expect(management.pendingDeleteCommentId.value).toBeNull()
   })
 
   it('ignores an update result after management is reset', async () => {
-    let finishUpdate!: () => void
-    const update = new Promise<void>((resolve) => { finishUpdate = resolve })
-    const reloadPage = vi.fn()
-    const { management } = setup({ updateComment: () => update, reloadPage })
+    let finishUpdate!: (value: CommentRecord) => void
+    const update = new Promise<CommentRecord>((resolve) => { finishUpdate = resolve })
+    const onUpdated = vi.fn()
+    const { management } = setup({ updateComment: () => update, onUpdated })
     management.editingCommentId.value = comment.id
     management.editBody.value = 'Pending change'
     const mutation = management.saveEdit(comment)
     management.reset()
-    finishUpdate()
+    finishUpdate({ ...comment, body: 'Pending change' })
     await mutation
 
-    expect(reloadPage).not.toHaveBeenCalled()
+    expect(onUpdated).not.toHaveBeenCalled()
     expect(management.activeMutation.value).toBeNull()
-    expect(management.editingCommentId.value).toBeNull()
   })
 })
