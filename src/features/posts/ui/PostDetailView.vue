@@ -5,7 +5,8 @@ import CommentCard from '../../comments/ui/CommentCard.vue'
 import CommentComposer from '../../comments/ui/CommentComposer.vue'
 import { useCommentComposer } from '../../comments/ui/composables/useCommentComposer'
 import { useCommentManagement } from '../../comments/ui/composables/useCommentManagement'
-import { useCommentsPagination } from '../../comments/ui/composables/useCommentsPagination'
+import { useInfiniteComments } from '../../comments/ui/composables/useInfiniteComments'
+import { useInfiniteScrollTrigger } from '../../comments/ui/composables/useInfiniteScrollTrigger'
 import { routeNames } from '../../router/domain/routeNames'
 import PostArticle from './PostArticle.vue'
 import { usePostDetail } from './composables/usePostDetail'
@@ -15,38 +16,46 @@ const postId = computed(() => String(route.params.postId ?? ''))
 const activeUserId = ref('')
 const postDetail = usePostDetail()
 let isMutationBlocked = () => false
-let resetManagement = () => {}
 
-const commentsPagination = useCommentsPagination({
+const infiniteComments = useInfiniteComments({
   onActiveUserChange: (userId) => { activeUserId.value = userId },
   isMutationBlocked: () => isMutationBlocked(),
-  onBeforePageChange: () => resetManagement(),
 })
 
 let isManagementBusy = () => false
 const commentComposer = useCommentComposer({
   postId,
   activeUserId,
-  totalItems: commentsPagination.totalItems,
-  totalPages: commentsPagination.totalPages,
   isManagementBusy: () => isManagementBusy(),
-  reloadPage: commentsPagination.load,
+  onCreated: infiniteComments.addCreatedComment,
 })
 
 const commentManagement = useCommentManagement({
   postId,
   activeUserId,
-  commentsPage: commentsPagination.page,
-  commentsTotalItems: commentsPagination.totalItems,
-  commentsTotalPages: commentsPagination.totalPages,
-  isComposerSubmitting: () => commentComposer.isSubmitting.value,
-  commentsRequestId: commentsPagination.currentRequestId,
-  reloadPage: commentsPagination.load,
+  isComposerSubmitting: () => commentComposer.isSubmitting.value || infiniteComments.isInitialLoading.value || infiniteComments.isLoadingMore.value,
+  commentsRequestId: infiniteComments.currentRequestId,
+  onUpdated: infiniteComments.replaceComment,
+  onDeleted: infiniteComments.removeAndResync,
 })
 
 isMutationBlocked = () => commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value)
-isManagementBusy = () => Boolean(commentManagement.activeMutation.value)
-resetManagement = commentManagement.reset
+isManagementBusy = () => Boolean(commentManagement.activeMutation.value) || infiniteComments.isInitialLoading.value || infiniteComments.isLoadingMore.value
+
+const commentsSentinel = ref<Element | null>(null)
+const canTriggerInfiniteLoad = computed(() => (
+  infiniteComments.hasMore.value
+  && !infiniteComments.isInitialLoading.value
+  && !infiniteComments.isLoadingMore.value
+  && !infiniteComments.loadMoreError.value
+  && !isMutationBlocked()
+))
+
+useInfiniteScrollTrigger({
+  target: commentsSentinel,
+  enabled: canTriggerInfiniteLoad,
+  onIntersect: () => { void infiniteComments.loadMore(postId.value) },
+})
 
 function formatPublishedAt(value: string): string {
   const date = new Date(value)
@@ -59,10 +68,10 @@ function formatPublishedAt(value: string): string {
 }
 
 async function loadPostView(requestedPostId: string) {
-  commentsPagination.reset()
+  infiniteComments.reset()
   const loaded = await postDetail.load(requestedPostId)
   if (loaded && postDetail.post.value) {
-    await commentsPagination.load(requestedPostId, 1)
+    await infiniteComments.loadInitial(requestedPostId)
   }
 }
 
@@ -114,36 +123,36 @@ watch(postId, (requestedPostId) => {
             <p class="post-detail-view__eyebrow">Discussion</p>
             <h2 id="comments-title" tabindex="-1">Comments</h2>
           </div>
-          <p>{{ commentsPagination.totalItems.value }} total</p>
+          <p>{{ infiniteComments.totalItems.value }} total</p>
         </header>
 
-        <div v-if="commentsPagination.isLoading.value" class="post-detail-view__comments-state" role="status">
+        <div v-if="infiniteComments.isInitialLoading.value" class="post-detail-view__comments-state" role="status">
           Loading comments...
         </div>
 
         <div
-          v-else-if="commentsPagination.errorMessage.value"
+          v-else-if="infiniteComments.initialError.value"
           class="post-detail-view__comments-state post-detail-view__comments-state--error"
           role="alert"
         >
-          <p>{{ commentsPagination.errorMessage.value }}</p>
-          <button class="post-detail-view__action" type="button" @click="commentsPagination.retry(postId)">
+          <p>{{ infiniteComments.initialError.value }}</p>
+          <button class="post-detail-view__action" type="button" @click="infiniteComments.retry(postId)">
             Try again
           </button>
         </div>
 
-        <p v-else-if="commentsPagination.totalItems.value === 0" class="post-detail-view__comments-state">
+        <p v-else-if="infiniteComments.totalItems.value === 0" class="post-detail-view__comments-state">
           No comments yet.
         </p>
 
         <ol v-else class="post-detail-view__comments-list">
-          <li v-for="comment in commentsPagination.comments.value" :key="comment.id">
+          <li v-for="comment in infiniteComments.comments.value" :key="comment.id">
             <CommentCard
               :comment="comment"
               :can-manage="commentManagement.isOwnComment(comment)"
               :is-editing="commentManagement.editingCommentId.value === comment.id"
               :is-delete-pending="commentManagement.pendingDeleteCommentId.value === comment.id"
-              :is-busy="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value)"
+              :is-busy="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value) || infiniteComments.isInitialLoading.value || infiniteComments.isLoadingMore.value"
               :is-updating="commentManagement.activeMutation.value?.commentId === comment.id && commentManagement.activeMutation.value.type === 'update'"
               :is-deleting="commentManagement.activeMutation.value?.commentId === comment.id && commentManagement.activeMutation.value.type === 'delete'"
               :edit-body="commentManagement.editingCommentId.value === comment.id ? commentManagement.editBody.value : ''"
@@ -163,33 +172,42 @@ watch(postId, (requestedPostId) => {
           </li>
         </ol>
 
-        <nav
-          v-if="!commentsPagination.errorMessage.value && commentsPagination.totalPages.value > 1"
-          class="post-detail-view__pagination"
-          aria-label="Comments pagination"
+        <div
+          v-if="infiniteComments.comments.value.length && !infiniteComments.initialError.value"
+          class="post-detail-view__load-more"
         >
-          <button
-            class="post-detail-view__pagination-button"
-            type="button"
-            :disabled="commentsPagination.isLoading.value || commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value) || commentsPagination.page.value === 1"
-            @click="commentsPagination.previous(postId)"
-          >
-            Previous
-          </button>
-
-          <p aria-live="polite">
-            Page {{ commentsPagination.page.value }} of {{ commentsPagination.totalPages.value }}
+          <p v-if="infiniteComments.isLoadingMore.value" role="status" aria-live="polite">
+            Loading more comments...
           </p>
 
+          <div v-else-if="infiniteComments.loadMoreError.value" class="post-detail-view__incremental-error" role="alert">
+            <p>{{ infiniteComments.loadMoreError.value }}</p>
+            <button
+              class="post-detail-view__action"
+              type="button"
+              :disabled="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value)"
+              @click="infiniteComments.retry(postId)"
+            >
+              Try again
+            </button>
+          </div>
+
           <button
-            class="post-detail-view__pagination-button"
+            v-else-if="infiniteComments.hasMore.value"
+            class="post-detail-view__load-more-button"
             type="button"
-            :disabled="commentsPagination.isLoading.value || commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value) || commentsPagination.page.value === commentsPagination.totalPages.value"
-            @click="commentsPagination.next(postId)"
+            :disabled="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value)"
+            @click="infiniteComments.loadMore(postId)"
           >
-            Next
+            Load more comments
           </button>
-        </nav>
+
+          <p v-else aria-live="polite">
+            All comments loaded.
+          </p>
+
+          <div ref="commentsSentinel" class="post-detail-view__sentinel" aria-hidden="true" />
+        </div>
 
         <CommentComposer
           v-model:body="commentComposer.body.value"
@@ -198,7 +216,7 @@ watch(postId, (requestedPostId) => {
           :success-message="commentComposer.successMessage.value"
           :is-submitting="commentComposer.isSubmitting.value"
           :is-session-expired="commentComposer.isSessionExpired.value"
-          :is-disabled="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value) || Boolean(commentManagement.editingCommentId.value) || Boolean(commentManagement.pendingDeleteCommentId.value) || commentsPagination.isLoading.value || Boolean(commentsPagination.errorMessage.value)"
+          :is-disabled="commentComposer.isSubmitting.value || Boolean(commentManagement.activeMutation.value) || Boolean(commentManagement.editingCommentId.value) || Boolean(commentManagement.pendingDeleteCommentId.value) || infiniteComments.isInitialLoading.value || infiniteComments.isLoadingMore.value || Boolean(infiniteComments.initialError.value)"
           @input="commentComposer.handleInput"
           @submit="commentComposer.submit"
         />
@@ -312,15 +330,17 @@ watch(postId, (requestedPostId) => {
   list-style: none;
 }
 
-.post-detail-view__pagination {
+.post-detail-view__load-more {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
   color: var(--color-text-muted);
+  text-align: center;
 }
 
-.post-detail-view__pagination-button,
+.post-detail-view__load-more-button,
 .post-detail-view__action {
   padding: 0.7rem 1rem;
   color: var(--color-secondary);
@@ -332,9 +352,9 @@ watch(postId, (requestedPostId) => {
   transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
-.post-detail-view__pagination-button:hover:not(:disabled),
-.post-detail-view__pagination-button:focus-visible,
-.post-detail-view__action:hover,
+.post-detail-view__load-more-button:hover:not(:disabled),
+.post-detail-view__load-more-button:focus-visible,
+.post-detail-view__action:hover:not(:disabled),
 .post-detail-view__action:focus-visible {
   outline: none;
   background: rgba(47, 108, 99, 0.14);
@@ -342,10 +362,23 @@ watch(postId, (requestedPostId) => {
   transform: translateY(-1px);
 }
 
-.post-detail-view__pagination-button:disabled {
+.post-detail-view__load-more-button:disabled,
+.post-detail-view__action:disabled {
   cursor: not-allowed;
   opacity: 0.48;
   transform: none;
+}
+
+.post-detail-view__incremental-error {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  color: var(--color-primary);
+}
+
+.post-detail-view__sentinel {
+  width: 100%;
+  height: 1px;
 }
 
 @media (max-width: 520px) {
@@ -354,15 +387,8 @@ watch(postId, (requestedPostId) => {
     flex-direction: column;
   }
 
-  .post-detail-view__pagination {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .post-detail-view__pagination p {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    text-align: center;
+  .post-detail-view__load-more-button {
+    width: 100%;
   }
 }
 </style>
