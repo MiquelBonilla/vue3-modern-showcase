@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { InvalidCredentialsError, loginWithCredentials } from '../../../auth/application/manageAuthSession'
-import { getErrorMessage } from '../../../../shared/lib/http'
-import { routeNames } from '../../domain/routeNames'
+import { InvalidCredentialsError, loginWithCredentials } from '../application/manageAuthSession'
+import { getErrorMessage } from '../../../shared/lib/http'
+import { routeNames } from '../../router/domain/routeNames'
 
 const router = useRouter()
 

@@ -2,9 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { recoverAuthSession } from '../../auth/application/manageAuthSession'
 import { routeNames } from '../domain/routeNames'
-import HomeView from '../ui/views/HomeView.vue'
-import LoginView from '../ui/views/LoginView.vue'
-import PostDetailView from '../ui/views/PostDetailView.vue'
+import LoginView from '../../auth/ui/LoginView.vue'
+import HomeView from '../../posts/ui/HomeView.vue'
+import PostDetailView from '../../posts/ui/PostDetailView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {

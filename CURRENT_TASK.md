@@ -1,13 +1,11 @@
-Title: Evitar la exposición de contraseñas en la API simulada
+Title: Mover las vistas a sus features propietarios
 
 Status: DONE
 
 Plan:
-- Separar en la semilla los perfiles públicos de las credenciales ficticias: el recurso persistido `users` contendrá únicamente `id`, `name`, `email` y `avatar`, mientras que las contraseñas demo quedarán disponibles solo para el proceso local de autenticación y nunca se incluirán en las respuestas REST de usuarios.
-- Sustituir el arranque directo de `json-server` por un servidor TypeScript local que conserve sus recursos y comportamiento CRUD, pero añada `POST /auth/login`; este endpoint recibirá `{ username, password }` en el cuerpo, comparará las credenciales demo en el servidor y devolverá solo el perfil público o un error genérico de credenciales inválidas.
-- Cambiar el adaptador de autenticación para usar `POST /auth/login`, eliminar la contraseña del DTO de respuesta y mantener el contrato de aplicación actual de sesión y token simulados sin incluir secretos en URLs ni respuestas.
-- Mantener `GET /users` como contrato público para resolver autores y comprobar explícitamente que ni la colección completa ni los perfiles individuales contienen `password` u otro dato de autenticación.
-- Añadir pruebas unitarias del adaptador y del flujo de sesión que verifiquen método, cuerpo, normalización y rechazo de credenciales, además de pruebas del servidor/contrato que cubran login válido, login inválido y ausencia de contraseñas en `/users`.
-- Actualizar los scripts de desarrollo y la documentación para describir el nuevo endpoint, el carácter público de `/users` y los límites de seguridad: credenciales visibles y ficticias en el repositorio, HTTP local sin TLS, sin hashing robusto, rate limiting, autorización de recursos ni validación servidor del token; por tanto, sigue siendo una simulación no apta para producción.
-- Verificar que la preparación y el reinicio de la base siguen siendo deterministas, que posts y comentarios conservan su funcionamiento, que la API arranca desde un estado limpio y que `npm run test`, `npm run typecheck` y `npm run build` finalizan correctamente.
-- Pasar la implementación por el rol `validator`, confirmar que resuelve el hallazgo 2 sin convertir el mock en una falsa promesa de seguridad y presentar el resultado al usuario antes de crear cualquier commit.
+- Mover `LoginView.vue` a `src/features/auth/ui/` y `HomeView.vue` y `PostDetailView.vue` a `src/features/posts/ui/`, conservando sin cambios su comportamiento, marcado y estilos `scoped`.
+- Ajustar únicamente los imports relativos internos de las vistas para que sigan apuntando a los casos de uso, contratos, componentes compartidos y nombres de ruta actuales desde sus nuevas ubicaciones.
+- Actualizar `appRouter.ts` para componer las rutas con las vistas de `auth` y `posts`, manteniendo en el router solo la definición de rutas, metadatos, redirecciones y guards existentes.
+- Retirar los placeholders `.gitkeep` de los directorios `ui` directamente ocupados o eliminados por el movimiento y comprobar que no queden copias, imports ni archivos de vista bajo `features/router/ui`; no limpiar otros placeholders ni código muerto ajeno a este hallazgo.
+- Verificar que login, Home y detalle conservan sus rutas y guards, y ejecutar `npm run test`, `npm run typecheck`, `npm run build` y una comprobación del servidor de desarrollo, sin añadir refactorizaciones internas ni nuevas abstracciones.
+- Pasar el cambio por el rol `validator` para confirmar que cumple el alcance aprobado, mantiene el router como infraestructura de composición y no mezcla los hallazgos pendientes sobre tamaño de `PostDetailView`, paginación, búsqueda o cobertura.
