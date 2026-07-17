@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { getErrorMessage } from '../../../../shared/lib/http'
-import { loadCommentsPage } from '../../../comments/application/loadCommentsPage'
+import { getErrorMessage } from '../../../shared/lib/http'
+import { loadCommentsPage } from '../../comments/application/loadCommentsPage'
 import {
   createCommentForPost,
   deleteCommentById,
   updateCommentBody,
-} from '../../../comments/application/mutateComment'
-import type { CommentRecord } from '../../../comments/domain/comment'
-import CommentCard from '../../../comments/ui/CommentCard.vue'
-import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
-import { loadPostDetail } from '../../../posts/application/loadPostDetail'
-import type { PostDetail } from '../../../posts/domain/post'
-import { routeNames } from '../../domain/routeNames'
+} from '../../comments/application/mutateComment'
+import type { CommentRecord } from '../../comments/domain/comment'
+import CommentCard from '../../comments/ui/CommentCard.vue'
+import { recoverAuthSession } from '../../auth/application/manageAuthSession'
+import { loadPostDetail } from '../application/loadPostDetail'
+import type { PostDetail } from '../domain/post'
+import { routeNames } from '../../router/domain/routeNames'
 
 const COMMENTS_PER_PAGE = 5
 

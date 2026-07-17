@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { getErrorMessage } from '../../../../shared/lib/http'
-import type { PostSummary } from '../../../posts/domain/post'
-import { loadAllPosts } from '../../../posts/application/loadAllPosts'
-import { searchPosts } from '../../../posts/application/searchPosts'
+import { getErrorMessage } from '../../../shared/lib/http'
+import type { PostSummary } from '../domain/post'
+import { loadAllPosts } from '../application/loadAllPosts'
+import { searchPosts } from '../application/searchPosts'
 
 const PRESENTATION_POSTS_PER_PAGE = 6
 
