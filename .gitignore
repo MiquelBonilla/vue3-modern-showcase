@@ -46,4 +46,4 @@ TASKS.md
 CURRENT_TASK.md
 
 # Local mock API data
-mock-api/
+mock-api/db.json
