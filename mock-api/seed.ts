@@ -1,9 +1,14 @@
 export interface MockUser {
   id: string
   name: string
-  password: string
   email: string
   avatar: string
+}
+
+export interface DemoCredential {
+  userId: string
+  username: string
+  password: string
 }
 
 export interface MockPost {
@@ -33,31 +38,34 @@ const users: MockUser[] = [
   {
     id: '1',
     name: 'alice',
-    password: 'alice123',
     email: 'alice@example.com',
     avatar: 'https://api.dicebear.com/9.x/thumbs/svg?seed=alice',
   },
   {
     id: '2',
     name: 'bruno',
-    password: 'bruno123',
     email: 'bruno@example.com',
     avatar: 'https://api.dicebear.com/9.x/thumbs/svg?seed=bruno',
   },
   {
     id: '3',
     name: 'carla',
-    password: 'carla123',
     email: 'carla@example.com',
     avatar: 'https://api.dicebear.com/9.x/thumbs/svg?seed=carla',
   },
   {
     id: '4',
     name: 'diego',
-    password: 'diego123',
     email: 'diego@example.com',
     avatar: 'https://api.dicebear.com/9.x/thumbs/svg?seed=diego',
   },
+]
+
+export const demoCredentials: readonly DemoCredential[] = [
+  { userId: '1', username: 'alice', password: 'alice123' },
+  { userId: '2', username: 'bruno', password: 'bruno123' },
+  { userId: '3', username: 'carla', password: 'carla123' },
+  { userId: '4', username: 'diego', password: 'diego123' },
 ]
 
 const tags = [

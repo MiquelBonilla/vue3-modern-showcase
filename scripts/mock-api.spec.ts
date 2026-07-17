@@ -32,6 +32,7 @@ describe('prepareMockDatabase', () => {
     const database = JSON.parse(await readFile(databasePath, 'utf8'))
     expect(database).toEqual(mockDatabaseSeed)
     expect(database.users).toHaveLength(4)
+    expect(database.users.every((user: Record<string, unknown>) => !('password' in user))).toBe(true)
     expect(database.posts).toHaveLength(40)
     expect(database.comments).toHaveLength(200)
   })
@@ -55,5 +56,25 @@ describe('prepareMockDatabase', () => {
 
     const database = JSON.parse(await readFile(databasePath, 'utf8'))
     expect(database).toEqual(mockDatabaseSeed)
+  })
+
+  it('removes legacy passwords while preserving the remaining local database', async () => {
+    const databasePath = await createTemporaryDatabasePath()
+    const legacyDatabase = {
+      users: [{ id: '1', name: 'alice', password: 'alice123', email: 'changed@example.com' }],
+      posts: [{ id: 'local-post' }],
+      comments: [],
+    }
+    await prepareMockDatabase('prepare', databasePath)
+    await writeFile(databasePath, JSON.stringify(legacyDatabase), 'utf8')
+
+    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe('sanitized')
+
+    const database = JSON.parse(await readFile(databasePath, 'utf8'))
+    expect(database).toEqual({
+      users: [{ id: '1', name: 'alice', email: 'changed@example.com' }],
+      posts: [{ id: 'local-post' }],
+      comments: [],
+    })
   })
 })

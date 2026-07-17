@@ -58,7 +58,6 @@ describe('manageAuthSession', () => {
     vi.mocked(fetchUserByCredentials).mockResolvedValue({
       id: 7,
       name: 'carla',
-      password: 'carla123',
       email: 'carla@example.com',
       avatar: '/carla.svg',
     })

@@ -5,19 +5,50 @@ import { fileURLToPath } from 'node:url'
 import { mockDatabaseSeed } from '../mock-api/seed.ts'
 
 export type MockDatabaseAction = 'prepare' | 'reset'
+export type MockDatabaseResult = 'created' | 'preserved' | 'reset' | 'sanitized'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const defaultDatabasePath = resolve(projectRoot, 'mock-api/db.json')
 
 const serializeSeed = () => `${JSON.stringify(mockDatabaseSeed, null, 2)}\n`
 
+function removeLegacyCredentials(database: unknown): boolean {
+  if (typeof database !== 'object' || database === null || !('users' in database)) {
+    return false
+  }
+
+  const users = (database as { users?: unknown }).users
+
+  if (!Array.isArray(users)) {
+    return false
+  }
+
+  let changed = false
+
+  for (const user of users) {
+    if (typeof user === 'object' && user !== null && 'password' in user) {
+      delete (user as { password?: unknown }).password
+      changed = true
+    }
+  }
+
+  return changed
+}
+
 export async function prepareMockDatabase(
   action: MockDatabaseAction = 'prepare',
   databasePath = defaultDatabasePath,
-): Promise<'created' | 'preserved' | 'reset'> {
+): Promise<MockDatabaseResult> {
   if (action === 'prepare') {
     try {
-      await readFile(databasePath, 'utf8')
+      const currentContent = await readFile(databasePath, 'utf8')
+      const currentDatabase: unknown = JSON.parse(currentContent)
+
+      if (removeLegacyCredentials(currentDatabase)) {
+        await writeFile(databasePath, `${JSON.stringify(currentDatabase, null, 2)}\n`, 'utf8')
+        return 'sanitized'
+      }
+
       return 'preserved'
     } catch (error) {
       if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
@@ -45,6 +76,7 @@ async function run(): Promise<void> {
     created: 'Created mock-api/db.json from the versioned demo seed.',
     preserved: 'Kept the existing mock-api/db.json.',
     reset: 'Reset mock-api/db.json from the versioned demo seed.',
+    sanitized: 'Removed legacy demo passwords from mock-api/db.json and kept the remaining local data.',
   }
 
   console.log(messages[result])
