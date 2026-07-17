@@ -35,8 +35,7 @@ export function loadAuthSession(): AuthSession | null {
 
   try {
     return JSON.parse(rawSession) as AuthSession
-  }
-  catch {
+  } catch {
     storage.removeItem(AUTH_SESSION_STORAGE_KEY)
     return null
   }

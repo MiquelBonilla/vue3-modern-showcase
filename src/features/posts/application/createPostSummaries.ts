@@ -18,7 +18,10 @@ export async function createPostSummaries(
   posts: ApiPost[],
   options: CreatePostSummariesOptions = {},
 ): Promise<PostSummary[]> {
-  const usersDirectory = await resolveUsersDirectory(posts.map((post) => post.userId), options)
+  const usersDirectory = await resolveUsersDirectory(
+    posts.map((post) => post.userId),
+    options,
+  )
 
   return posts.map((post) => ({
     id: String(post.id),

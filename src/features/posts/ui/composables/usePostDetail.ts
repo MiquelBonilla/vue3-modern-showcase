@@ -26,16 +26,14 @@ export function usePostDetail(loadPost: LoadPostDetail = loadPostDetail) {
 
       post.value = loadedPost
       return true
-    }
-    catch (error) {
+    } catch (error) {
       if (currentRequestId !== requestId) {
         return false
       }
 
       errorMessage.value = getErrorMessage(error)
       return false
-    }
-    finally {
+    } finally {
       if (currentRequestId === requestId) {
         isLoading.value = false
       }

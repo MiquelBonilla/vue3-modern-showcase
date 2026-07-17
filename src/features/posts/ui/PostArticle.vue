@@ -17,7 +17,11 @@ defineProps<{
 
       <h1>{{ post.title }}</h1>
 
-      <ul v-if="post.tags.length" class="post-detail-view__tags" aria-label="Post tags">
+      <ul
+        v-if="post.tags.length"
+        class="post-detail-view__tags"
+        aria-label="Post tags"
+      >
         <li v-for="tag in post.tags" :key="tag">
           {{ tag }}
         </li>
@@ -40,8 +44,16 @@ defineProps<{
   gap: var(--space-5);
   padding: clamp(1.5rem, 5vw, 3.5rem);
   background:
-    radial-gradient(circle at top right, rgba(47, 108, 99, 0.16), transparent 34%),
-    radial-gradient(circle at bottom left, rgba(177, 77, 47, 0.08), transparent 28%);
+    radial-gradient(
+      circle at top right,
+      rgba(47, 108, 99, 0.16),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at bottom left,
+      rgba(177, 77, 47, 0.08),
+      transparent 28%
+    );
 }
 
 .post-detail-view__meta {

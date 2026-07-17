@@ -33,16 +33,29 @@ export class HttpError extends Error {
 }
 
 function isJsonResponse(response: Response): boolean {
-  const mediaType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase()
+  const mediaType = response.headers
+    .get('content-type')
+    ?.split(';', 1)[0]
+    ?.trim()
+    .toLowerCase()
 
-  return mediaType === 'application/json' || mediaType?.endsWith('+json') === true
+  return (
+    mediaType === 'application/json' || mediaType?.endsWith('+json') === true
+  )
 }
 
-function createTimeoutError(requestUrl: string, timeoutMs: number, error: unknown): HttpError {
-  return new HttpError(`The request timed out after ${timeoutMs} milliseconds.`, {
-    details: error instanceof Error ? error : null,
-    url: requestUrl,
-  })
+function createTimeoutError(
+  requestUrl: string,
+  timeoutMs: number,
+  error: unknown,
+): HttpError {
+  return new HttpError(
+    `The request timed out after ${timeoutMs} milliseconds.`,
+    {
+      details: error instanceof Error ? error : null,
+      url: requestUrl,
+    },
+  )
 }
 
 async function parseResponseBody(
@@ -56,9 +69,8 @@ async function parseResponseBody(
   }
 
   try {
-    return await response.json() as JsonValue
-  }
-  catch (error: unknown) {
+    return (await response.json()) as JsonValue
+  } catch (error: unknown) {
     if (getAbortCause() === 'external') {
       throw error
     }
@@ -76,12 +88,27 @@ async function parseResponseBody(
   }
 }
 
-function resolveErrorMessage(response: Response, body: JsonValue | null): string {
-  if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' && body.message.trim()) {
+function resolveErrorMessage(
+  response: Response,
+  body: JsonValue | null,
+): string {
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    'message' in body &&
+    typeof body.message === 'string' &&
+    body.message.trim()
+  ) {
     return body.message
   }
 
-  if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string' && body.error.trim()) {
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    'error' in body &&
+    typeof body.error === 'string' &&
+    body.error.trim()
+  ) {
     return body.error
   }
 
@@ -95,7 +122,11 @@ function resolveErrorMessage(response: Response, body: JsonValue | null): string
 function resolveTimeoutMs(timeoutMs: number | undefined): number {
   const resolvedTimeoutMs = timeoutMs ?? apiConfig.requestTimeoutMs
 
-  if (!Number.isFinite(resolvedTimeoutMs) || !Number.isInteger(resolvedTimeoutMs) || resolvedTimeoutMs < 0) {
+  if (
+    !Number.isFinite(resolvedTimeoutMs) ||
+    !Number.isInteger(resolvedTimeoutMs) ||
+    resolvedTimeoutMs < 0
+  ) {
     throw new TypeError('timeoutMs must be a non-negative finite integer.')
   }
 
@@ -112,7 +143,10 @@ function mergeHeaders(headers: HeadersInit | undefined): Headers {
   return mergedHeaders
 }
 
-export async function requestJson(path: string, options: RequestJsonOptions = {}): Promise<unknown> {
+export async function requestJson(
+  path: string,
+  options: RequestJsonOptions = {},
+): Promise<unknown> {
   const { timeoutMs, signal: externalSignal, ...requestOptions } = options
   const resolvedTimeoutMs = resolveTimeoutMs(timeoutMs)
   const requestUrl = buildApiUrl(path)
@@ -131,9 +165,10 @@ export async function requestJson(path: string, options: RequestJsonOptions = {}
 
   if (externalSignal?.aborted) {
     abortFromExternalSignal()
-  }
-  else {
-    externalSignal?.addEventListener('abort', abortFromExternalSignal, { once: true })
+  } else {
+    externalSignal?.addEventListener('abort', abortFromExternalSignal, {
+      once: true,
+    })
   }
 
   if (resolvedTimeoutMs > 0 && abortCause === null) {
@@ -143,7 +178,9 @@ export async function requestJson(path: string, options: RequestJsonOptions = {}
       }
 
       abortCause = 'timeout'
-      controller.abort(new DOMException('The request timed out.', 'TimeoutError'))
+      controller.abort(
+        new DOMException('The request timed out.', 'TimeoutError'),
+      )
     }, resolvedTimeoutMs)
   }
 
@@ -156,8 +193,7 @@ export async function requestJson(path: string, options: RequestJsonOptions = {}
         headers: mergeHeaders(requestOptions.headers),
         signal: controller.signal,
       })
-    }
-    catch (error: unknown) {
+    } catch (error: unknown) {
       if (abortCause === 'external') {
         throw error
       }
@@ -166,10 +202,13 @@ export async function requestJson(path: string, options: RequestJsonOptions = {}
         throw createTimeoutError(requestUrl, resolvedTimeoutMs, error)
       }
 
-      throw new HttpError('The API is unreachable. Check that the mock server is running.', {
-        details: error instanceof Error ? error : null,
-        url: requestUrl,
-      })
+      throw new HttpError(
+        'The API is unreachable. Check that the mock server is running.',
+        {
+          details: error instanceof Error ? error : null,
+          url: requestUrl,
+        },
+      )
     }
 
     const responseBody = await parseResponseBody(
@@ -189,8 +228,7 @@ export async function requestJson(path: string, options: RequestJsonOptions = {}
     }
 
     return responseBody
-  }
-  finally {
+  } finally {
     if (timeoutId !== undefined) {
       clearTimeout(timeoutId)
     }

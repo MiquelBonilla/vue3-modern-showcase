@@ -1,5 +1,13 @@
-import type { CommentRecord, CreateCommentInput, UpdateCommentInput } from '../domain/comment'
-import { createComment, deleteComment, updateComment } from '../infrastructure/commentsApi'
+import type {
+  CommentRecord,
+  CreateCommentInput,
+  UpdateCommentInput,
+} from '../domain/comment'
+import {
+  createComment,
+  deleteComment,
+  updateComment,
+} from '../infrastructure/commentsApi'
 import { resolveUsersDirectory } from '../../../shared/lib/usersApi'
 
 function toIsoNow(): string {
@@ -16,22 +24,27 @@ function normalizeApiId(value: string): string | number {
   return value
 }
 
-export async function createCommentForPost(input: CreateCommentInput): Promise<CommentRecord> {
+async function resolveCommentAuthor(
+  userId: string | number,
+): Promise<CommentRecord['author']> {
+  try {
+    const usersDirectory = await resolveUsersDirectory([userId])
+    return usersDirectory.get(String(userId)) ?? null
+  } catch {
+    return null
+  }
+}
+
+export async function createCommentForPost(
+  input: CreateCommentInput,
+): Promise<CommentRecord> {
   const createdComment = await createComment({
     postId: normalizeApiId(input.postId),
     userId: normalizeApiId(input.userId),
     body: input.body,
     createdAt: toIsoNow(),
   })
-  let author: CommentRecord['author'] = null
-
-  try {
-    const usersDirectory = await resolveUsersDirectory([createdComment.userId])
-    author = usersDirectory.get(String(createdComment.userId)) ?? null
-  }
-  catch {
-    author = null
-  }
+  const author = await resolveCommentAuthor(createdComment.userId)
 
   return {
     id: String(createdComment.id),
@@ -43,17 +56,11 @@ export async function createCommentForPost(input: CreateCommentInput): Promise<C
   }
 }
 
-export async function updateCommentBody(input: UpdateCommentInput): Promise<CommentRecord> {
+export async function updateCommentBody(
+  input: UpdateCommentInput,
+): Promise<CommentRecord> {
   const updatedComment = await updateComment(input.commentId, input.body)
-  let author: CommentRecord['author'] = null
-
-  try {
-    const usersDirectory = await resolveUsersDirectory([updatedComment.userId])
-    author = usersDirectory.get(String(updatedComment.userId)) ?? null
-  }
-  catch {
-    author = null
-  }
+  const author = await resolveCommentAuthor(updatedComment.userId)
 
   return {
     id: String(updatedComment.id),

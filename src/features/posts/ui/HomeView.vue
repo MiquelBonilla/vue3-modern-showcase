@@ -38,21 +38,29 @@ const authorOptions = computed(() => {
     .sort((first, second) => first.username.localeCompare(second.username))
 })
 const tagOptions = computed(() => {
-  return [...new Set(basePosts.value.flatMap((post) => post.tags))]
-    .sort((first, second) => first.localeCompare(second))
+  return [...new Set(basePosts.value.flatMap((post) => post.tags))].sort(
+    (first, second) => first.localeCompare(second),
+  )
 })
 const filteredPosts = computed(() => {
   return activePosts.value.filter((post) => {
-    const matchesAuthor = !selectedAuthorId.value || post.author?.id === selectedAuthorId.value
-    const matchesTag = !selectedTag.value || post.tags.includes(selectedTag.value)
+    const matchesAuthor =
+      !selectedAuthorId.value || post.author?.id === selectedAuthorId.value
+    const matchesTag =
+      !selectedTag.value || post.tags.includes(selectedTag.value)
 
     return matchesAuthor && matchesTag
   })
 })
-const hasActiveFilters = computed(() => Boolean(selectedAuthorId.value || selectedTag.value))
+const hasActiveFilters = computed(() =>
+  Boolean(selectedAuthorId.value || selectedTag.value),
+)
 const hasFilteredPosts = computed(() => filteredPosts.value.length > 0)
 const localTotalPages = computed(() => {
-  return Math.max(1, Math.ceil(filteredPosts.value.length / PRESENTATION_POSTS_PER_PAGE))
+  return Math.max(
+    1,
+    Math.ceil(filteredPosts.value.length / PRESENTATION_POSTS_PER_PAGE),
+  )
 })
 const totalPresentationPages = computed(() => {
   return activeSearchTerm.value ? searchTotalPages.value : localTotalPages.value
@@ -63,11 +71,19 @@ const visiblePosts = computed(() => {
   }
 
   const startIndex = (currentPage.value - 1) * PRESENTATION_POSTS_PER_PAGE
-  return filteredPosts.value.slice(startIndex, startIndex + PRESENTATION_POSTS_PER_PAGE)
+  return filteredPosts.value.slice(
+    startIndex,
+    startIndex + PRESENTATION_POSTS_PER_PAGE,
+  )
 })
-const hasSearchState = computed(() => Boolean(
-  searchInput.value || activeSearchTerm.value || searchErrorMessage.value || isSearching.value,
-))
+const hasSearchState = computed(() =>
+  Boolean(
+    searchInput.value ||
+    activeSearchTerm.value ||
+    searchErrorMessage.value ||
+    isSearching.value,
+  ),
+)
 const emptyResultsMessage = computed(() => {
   if (activeSearchTerm.value && searchTotalItems.value === 0) {
     return `No posts found for “${activeSearchTerm.value}”.`
@@ -102,7 +118,9 @@ function resetSearchState() {
 
 const postSearch = createPostSearchCoordinator({
   execute: (searchTerm, page, signal) => {
-    return searchPosts(searchTerm, page, PRESENTATION_POSTS_PER_PAGE, { signal })
+    return searchPosts(searchTerm, page, PRESENTATION_POSTS_PER_PAGE, {
+      signal,
+    })
   },
   onStart: () => {
     isSearching.value = true
@@ -154,7 +172,10 @@ async function goToPreviousPage() {
 }
 
 async function goToNextPage() {
-  const targetPage = Math.min(totalPresentationPages.value, currentPage.value + 1)
+  const targetPage = Math.min(
+    totalPresentationPages.value,
+    currentPage.value + 1,
+  )
 
   if (activeSearchTerm.value) {
     await postSearch.loadPage(activeSearchTerm.value, targetPage)
@@ -186,13 +207,11 @@ async function fetchPosts() {
     const loadedPosts = await loadAllPosts()
     basePosts.value = loadedPosts
     activePosts.value = loadedPosts
-  }
-  catch (error) {
+  } catch (error) {
     basePosts.value = []
     activePosts.value = []
     errorMessage.value = getErrorMessage(error)
-  }
-  finally {
+  } finally {
     isLoading.value = false
   }
 }
@@ -232,7 +251,10 @@ watch(localTotalPages, (totalPages) => {
       <p>Loading posts...</p>
     </section>
 
-    <section v-else-if="errorMessage" class="home-view__state home-view__state--error">
+    <section
+      v-else-if="errorMessage"
+      class="home-view__state home-view__state--error"
+    >
       <p>{{ errorMessage }}</p>
     </section>
 
@@ -260,7 +282,11 @@ watch(localTotalPages, (totalPages) => {
           </button>
         </div>
 
-        <form class="home-view__search" role="search" @submit.prevent="submitSearch">
+        <form
+          class="home-view__search"
+          role="search"
+          @submit.prevent="submitSearch"
+        >
           <label class="home-view__filter-field home-view__search-field">
             <span>Search posts</span>
             <input
@@ -270,7 +296,7 @@ watch(localTotalPages, (totalPages) => {
               name="post-search"
               placeholder="Search titles and content"
               autocomplete="off"
-            >
+            />
           </label>
 
           <button
@@ -308,7 +334,11 @@ watch(localTotalPages, (totalPages) => {
             <span>Author</span>
             <select v-model="selectedAuthorId" class="home-view__select">
               <option value="">All authors</option>
-              <option v-for="author in authorOptions" :key="author.id" :value="author.id">
+              <option
+                v-for="author in authorOptions"
+                :key="author.id"
+                :value="author.id"
+              >
                 {{ author.username }}
               </option>
             </select>
@@ -326,7 +356,10 @@ watch(localTotalPages, (totalPages) => {
         </div>
       </section>
 
-      <section v-if="!hasFilteredPosts" class="home-view__state home-view__state--filtered">
+      <section
+        v-if="!hasFilteredPosts"
+        class="home-view__state home-view__state--filtered"
+      >
         <p>{{ emptyResultsMessage }}</p>
         <button
           v-if="hasActiveFilters"
@@ -456,8 +489,16 @@ watch(localTotalPages, (totalPages) => {
   margin-bottom: var(--space-5);
   padding: clamp(1.25rem, 3vw, 2rem);
   background:
-    radial-gradient(circle at top right, rgba(47, 108, 99, 0.14), transparent 34%),
-    linear-gradient(180deg, rgba(255, 248, 238, 0.96), rgba(250, 242, 231, 0.88)),
+    radial-gradient(
+      circle at top right,
+      rgba(47, 108, 99, 0.14),
+      transparent 34%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.96),
+      rgba(250, 242, 231, 0.88)
+    ),
     var(--color-surface);
   border: 1px solid rgba(36, 28, 21, 0.08);
   border-radius: 1.5rem;
@@ -634,7 +675,11 @@ watch(localTotalPages, (totalPages) => {
   gap: 1rem;
   padding: 1.25rem;
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.96), rgba(250, 242, 231, 0.88)),
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.96),
+      rgba(250, 242, 231, 0.88)
+    ),
     var(--color-surface);
   border: 1px solid rgba(36, 28, 21, 0.08);
   border-radius: 1.5rem;

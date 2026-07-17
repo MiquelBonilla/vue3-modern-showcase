@@ -18,8 +18,8 @@ describe('apiContract', () => {
     [{ data: [], items: -1 }, 'items', 'non-negative integer'],
     [{ data: [], pages: 1.5 }, 'pages', 'non-negative integer'],
   ])('rejects invalid page contracts', (payload, path, expected) => {
-    expect(() => parseApiPage(payload, 'sample page', value => value)).toThrow(
-      new ApiContractError('sample page', path, expected),
-    )
+    expect(() =>
+      parseApiPage(payload, 'sample page', (value) => value),
+    ).toThrow(new ApiContractError('sample page', path, expected))
   })
 })

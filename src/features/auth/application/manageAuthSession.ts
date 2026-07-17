@@ -1,7 +1,15 @@
 import type { ApiAuthUser } from '../infrastructure/authApi'
 import { fetchUserByCredentials } from '../infrastructure/authApi'
-import { clearAuthSession, loadAuthSession, saveAuthSession } from '../infrastructure/authStorage'
-import type { AuthSession, AuthUser, LoginCredentials } from '../domain/authSession'
+import {
+  clearAuthSession,
+  loadAuthSession,
+  saveAuthSession,
+} from '../infrastructure/authStorage'
+import type {
+  AuthSession,
+  AuthUser,
+  LoginCredentials,
+} from '../domain/authSession'
 
 const SESSION_DURATION_IN_MS = 1000 * 60 * 60 * 8
 
@@ -45,20 +53,30 @@ function isValidAuthSession(value: unknown): value is AuthSession {
 
   const session = value as Partial<AuthSession>
 
-  return typeof session.token === 'string'
-    && typeof session.issuedAt === 'string'
-    && typeof session.expiresAt === 'string'
-    && typeof session.user?.id === 'string'
-    && typeof session.user?.username === 'string'
-    && typeof session.user?.email === 'string'
-    && typeof session.user?.avatar === 'string'
+  return (
+    typeof session.token === 'string' &&
+    typeof session.issuedAt === 'string' &&
+    typeof session.expiresAt === 'string' &&
+    typeof session.user?.id === 'string' &&
+    typeof session.user?.username === 'string' &&
+    typeof session.user?.email === 'string' &&
+    typeof session.user?.avatar === 'string'
+  )
 }
 
-export function isSessionExpired(session: AuthSession, now = Date.now()): boolean {
-  return Number.isNaN(Date.parse(session.expiresAt)) || Date.parse(session.expiresAt) <= now
+export function isSessionExpired(
+  session: AuthSession,
+  now = Date.now(),
+): boolean {
+  return (
+    Number.isNaN(Date.parse(session.expiresAt)) ||
+    Date.parse(session.expiresAt) <= now
+  )
 }
 
-export async function loginWithCredentials(credentials: LoginCredentials): Promise<AuthSession> {
+export async function loginWithCredentials(
+  credentials: LoginCredentials,
+): Promise<AuthSession> {
   const user = await fetchUserByCredentials(credentials)
 
   if (!user) {
@@ -75,7 +93,11 @@ export async function loginWithCredentials(credentials: LoginCredentials): Promi
 export function recoverAuthSession(): AuthSession | null {
   const storedSession = loadAuthSession()
 
-  if (!storedSession || !isValidAuthSession(storedSession) || isSessionExpired(storedSession)) {
+  if (
+    !storedSession ||
+    !isValidAuthSession(storedSession) ||
+    isSessionExpired(storedSession)
+  ) {
     clearAuthSession()
     return null
   }

@@ -37,7 +37,9 @@ function handleInput(event: Event) {
         placeholder="Share your thoughts"
         required
         :disabled="isSubmitting"
-        :aria-describedby="validationMessage ? 'comment-validation-message' : undefined"
+        :aria-describedby="
+          validationMessage ? 'comment-validation-message' : undefined
+        "
         @input="handleInput"
       />
     </label>
@@ -110,7 +112,9 @@ function handleInput(event: Event) {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(36, 28, 21, 0.14);
   border-radius: 1rem;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .comment-form__field textarea:focus-visible {
@@ -159,7 +163,10 @@ function handleInput(event: Event) {
   box-shadow: 0 14px 24px rgba(32, 58, 52, 0.16);
   cursor: pointer;
   font-weight: 700;
-  transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  transition:
+    filter 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .comment-form__submit:hover:not(:disabled),

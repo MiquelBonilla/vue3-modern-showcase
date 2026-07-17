@@ -4,6 +4,4 @@ import './core/styles/main.css'
 import { appRouter } from './features/router/infrastructure/appRouter'
 import AppShell from './core/ui/AppShell.vue'
 
-createApp(AppShell)
-  .use(appRouter)
-  .mount('#app')
+createApp(AppShell).use(appRouter).mount('#app')

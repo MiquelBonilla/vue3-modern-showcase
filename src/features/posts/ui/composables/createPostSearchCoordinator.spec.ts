@@ -72,7 +72,8 @@ describe('createPostSearchCoordinator', () => {
 
   it('aborts active work as soon as input changes and ignores its rejection', async () => {
     const firstRequest = createDeferred<PostsPage>()
-    const execute = vi.fn()
+    const execute = vi
+      .fn()
       .mockReturnValueOnce(firstRequest.promise)
       .mockResolvedValueOnce(emptyPage)
     const { coordinator, callbacks } = setup(execute)
@@ -95,7 +96,8 @@ describe('createPostSearchCoordinator', () => {
   it('lets a new page cancel an older request and only publishes the latest result', async () => {
     const firstRequest = createDeferred<PostsPage>()
     const secondPage = { ...emptyPage, page: 2 }
-    const execute = vi.fn()
+    const execute = vi
+      .fn()
       .mockReturnValueOnce(firstRequest.promise)
       .mockResolvedValueOnce(secondPage)
     const { coordinator, callbacks } = setup(execute)
@@ -111,7 +113,9 @@ describe('createPostSearchCoordinator', () => {
 
   it('clears pending and active work while keeping cancellation silent', async () => {
     const request = createDeferred<PostsPage>()
-    const { coordinator, execute, callbacks } = setup(vi.fn().mockReturnValue(request.promise))
+    const { coordinator, execute, callbacks } = setup(
+      vi.fn().mockReturnValue(request.promise),
+    )
 
     coordinator.schedule('pending')
     coordinator.clear()
@@ -131,7 +135,9 @@ describe('createPostSearchCoordinator', () => {
 
   it('treats an empty input as an immediate clear and aborts the previous term', async () => {
     const request = createDeferred<PostsPage>()
-    const { coordinator, execute, callbacks } = setup(vi.fn().mockReturnValue(request.promise))
+    const { coordinator, execute, callbacks } = setup(
+      vi.fn().mockReturnValue(request.promise),
+    )
 
     const running = coordinator.submit('vue')
     const signal = execute.mock.calls[0]?.[2] as AbortSignal
@@ -147,7 +153,9 @@ describe('createPostSearchCoordinator', () => {
   })
 
   it('aborts on dispose and reports only genuine request failures', async () => {
-    const failedRequest = vi.fn().mockRejectedValue(new Error('server unavailable'))
+    const failedRequest = vi
+      .fn()
+      .mockRejectedValue(new Error('server unavailable'))
     const failureSetup = setup(failedRequest)
 
     await failureSetup.coordinator.submit('vue')

@@ -40,8 +40,16 @@ body {
   color: var(--color-text);
   background: var(--color-background);
   background-image:
-    radial-gradient(circle at top left, rgba(177, 77, 47, 0.2), transparent 32%),
-    radial-gradient(circle at right 20%, rgba(47, 108, 99, 0.18), transparent 30%),
+    radial-gradient(
+      circle at top left,
+      rgba(177, 77, 47, 0.2),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at right 20%,
+      rgba(47, 108, 99, 0.18),
+      transparent 30%
+    ),
     linear-gradient(180deg, #f8f4ec 0%, #f3efe6 45%, #eee6da 100%);
   line-height: 1.5;
   font-family: var(--font-family-base);

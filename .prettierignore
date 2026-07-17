@@ -1,0 +1,13 @@
+coverage
+dist
+node_modules
+playwright-report
+test-results
+mock-api/db.json
+package-lock.json
+AUDIT_REPORT.md
+CURRENT_TASK.md
+TASKS.md
+.codex-logs
+.agents
+.codex

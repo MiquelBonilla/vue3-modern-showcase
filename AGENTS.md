@@ -1,9 +1,11 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
+
 This repository is a small Vue 3 app powered by Vite. Application code lives in `src/`, with the entry point in `src/main.ts` and the root shell in `src/core/ui/AppShell.vue`. Reusable UI components belong in `src/shared/ui/`, while shared styles live in `src/core/styles/`. Public files that should be served as-is, such as `public/favicon.ico`, belong in `public/`.
 
 ## Build, Test, and Development Commands
+
 Use Node.js versions allowed by `package.json` (`^22.18.0` or `>=24.12.0`).
 
 - `npm install`: install project dependencies.
@@ -12,11 +14,15 @@ Use Node.js versions allowed by `package.json` (`^22.18.0` or `>=24.12.0`).
 - `npm run typecheck`: run the TypeScript and Vue type checks.
 - `npm run build`: create a production build in `dist/`.
 - `npm run preview`: serve the production build locally for a final check.
+- `npm run quality`: run formatting, lint, architecture, type, coverage, and build gates.
+- `npm run test:e2e`: run isolated Playwright system tests against temporary mock data.
 
 ## Coding Style & Naming Conventions
+
 Follow the existing Vue Single File Component style used in `src/`. Use 2-space indentation in `.vue`, `.ts`, and CSS files. The application standard is TypeScript plus ECMAScript modules for app code and configuration whenever the toolchain supports it. Name Vue components in PascalCase, for example `FeatureHero.vue`, and keep asset filenames lowercase when practical, for example `hero-banner.svg`. Prefer the Composition API with `<script setup lang="ts">` for new components to stay consistent with the current codebase.
 
 ## Development Standards
+
 - Keep components small and focused. If a component starts mixing layout, business rules, and data fetching, split responsibilities before adding more logic.
 - Prefer container/presentational separation when features grow: page or section components orchestrate data, while reusable UI components only receive props and emit events.
 - Avoid hardcoding repeated content directly inside templates. Promote repeated UI blocks, labels, or config-like data into arrays, objects, or dedicated components.
@@ -25,6 +31,7 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 - Do not leave dead code, commented blocks, or placeholder console output in committed files.
 
 ## Vue Component Conventions
+
 - New components must use `<script setup lang="ts">` unless there is a strong reason not to.
 - Define props and emits explicitly with `defineProps` and `defineEmits`; do not rely on implicit component contracts.
 - Use computed state for derived values and keep template expressions simple. If a template line becomes difficult to read, move that logic into the script block.
@@ -32,6 +39,7 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 - Extract repeated sections into components once the same pattern appears more than once or becomes harder to maintain inline.
 
 ## State And Data Flow
+
 - Keep state as local as possible. Do not introduce global state until at least two distant parts of the app truly need shared reactive data.
 - Keep cross-feature domain contracts in `src/shared/domain/` so feature domain modules do not depend on API or other infrastructure modules.
 - Centralize API access behind dedicated service modules when remote data is introduced. Components should not build fetch URLs inline.
@@ -39,6 +47,7 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 - Handle loading, empty, success, and error states explicitly for every async view.
 
 ## Styling Standards
+
 - Use `src/assets/` for shared styles and keep component-scoped styles close to the component when they are truly local.
 - The project uses Tailwind CSS v4.3. When a component would otherwise accumulate long or repeated utility class strings, extract that composition into a CSS file for that component and replace it with a semantic custom class that uses `@apply`, for example `.post-detail__edit-btn { @apply ... }`, to keep templates readable and maintainable.
 - Prefer design tokens via CSS custom properties for colors, spacing, radius, shadows, and typography before introducing one-off values.
@@ -47,32 +56,42 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 - Preserve visual consistency across spacing, border radius, button treatment, and typography scales.
 
 ## Accessibility Standards
+
 - Use semantic HTML first: buttons for actions, anchors for navigation, lists for grouped items, and headings in a logical order.
 - Every interactive element must have a visible hover/focus treatment and an accessible name.
 - Images and icons that convey meaning need appropriate `alt`, labels, or hidden text; purely decorative visuals should stay decorative.
 - Do not communicate important state with color alone.
 
 ## File And Naming Rules
+
 - Keep feature names consistent across component names, CSS classes, and asset filenames.
 - One component per file. Do not combine unrelated reusable components in a single `.vue` file.
 - Use lowercase kebab-case for asset names and utility-style filenames, and PascalCase for Vue components.
 - Create new folders only when they reduce complexity, not preemptively.
 
 ## Change Management
+
 - Make focused changes. Do not mix refactors, visual redesigns, and behavior changes in the same update unless they are tightly coupled.
 - When replacing an existing pattern, update all directly affected usages so the codebase does not end up with parallel conventions.
 - If a new dependency, architectural pattern, or folder convention is introduced, document it in `README.md` and keep `AGENTS.md` aligned.
 - Before finishing work, remove temporary debugging artifacts and verify the app still builds.
 
 ## Testing Guidelines
+
 Use Vitest for unit tests. Place tests near the related source or under a future `tests/` directory, write them in TypeScript, and use filenames ending in `.spec.ts` or `.test.ts`. Every change should at minimum:
 
 - pass `npm run test`
 - build successfully with `npm run build`
 - be checked in the browser with `npm run dev`
+- pass `npm run quality`
+- pass `npm run test:e2e` when the change affects a user journey or integration boundary
 - include a brief note in the PR describing what was verified
 
+The E2E suite must use its generated `.tmp/e2e/db.json`; it must not read,
+reset, or mutate the developer-owned `mock-api/db.json`.
+
 ## Commit & Pull Request Guidelines
+
 Use `develop` as the integration branch and create a dedicated branch for each task before starting implementation work.
 
 - The workflow for every task is mandatory:
@@ -99,9 +118,11 @@ Use `develop` as the integration branch and create a dedicated branch for each t
 Pull requests should include a concise summary, testing notes, and screenshots or short videos for visible UI updates. Link related issues when applicable and call out any follow-up work clearly.
 
 ## Configuration Tips
+
 Keep project-level configuration in `vite.config.ts` and `tsconfig.json`. Avoid committing secrets; this app currently has no environment files, so introduce `.env` files only when needed and document any new variables in `README.md`.
 
 ## Subagent Workflow
+
 This repository uses role-based subagents defined in `.agents/`.
 
 - `orchestrator` is the main entry point for task execution.

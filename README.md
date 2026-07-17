@@ -82,6 +82,44 @@ npm run test
 Component and route integration specs opt into `happy-dom` per test file. The
 default Vitest environment remains Node for application and API unit tests.
 
+## Quality gates
+
+Run formatting, lint, architecture, types, coverage, and the production build:
+
+```sh
+npm run quality
+```
+
+Each gate is also available separately through `format:check`, `lint`,
+`check:architecture`, `typecheck`, `test:coverage`, and `build`. Use
+`npm run format` and `npm run lint:fix` for mechanical fixes. The architecture
+check enforces the existing inward dependency direction, protects
+`shared/domain`, and prevents production modules from importing test helpers.
+The router composition root is the sole infrastructure-to-UI exception because
+it must assemble the route components.
+
+Vitest writes its ignored HTML report to `coverage/` and enforces the global
+thresholds in `vite.config.ts`. Raise a threshold only after the suite has
+established a stable higher baseline, retaining a small margin for source-map
+differences.
+
+## End-to-end tests
+
+Install Chromium once and run the isolated Playwright suite:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The suite covers authentication, post search and navigation, and the owned
+comment create/edit/delete flow. It runs Vite and the mock API on ports `4173`
+and `3002`, creates `.tmp/e2e/db.json` from the canonical seed, and removes it
+afterwards. It never reads, resets, or changes `mock-api/db.json`.
+
+GitHub Actions runs the quality and E2E gates with Node 24 for pull requests and
+pushes to `develop`, retaining the Playwright report only on failure.
+
 ## Notes
 
 - The mock API serves the local `mock-api/db.json` on port `3001`.

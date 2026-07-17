@@ -2,7 +2,11 @@ import { computed, ref } from 'vue'
 import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
 import { getErrorMessage } from '../../../../shared/lib/http'
 import { loadCommentsPage } from '../../application/loadCommentsPage'
-import type { CommentRecord, CommentsPage, CommentsQuery } from '../../domain/comment'
+import type {
+  CommentRecord,
+  CommentsPage,
+  CommentsQuery,
+} from '../../domain/comment'
 
 const COMMENTS_PER_PAGE = 5
 
@@ -15,10 +19,15 @@ interface InfiniteCommentsOptions {
 
 function compareComments(left: CommentRecord, right: CommentRecord): number {
   const dateOrder = left.createdAt.localeCompare(right.createdAt)
-  return dateOrder || left.id.localeCompare(right.id, undefined, { numeric: true })
+  return (
+    dateOrder || left.id.localeCompare(right.id, undefined, { numeric: true })
+  )
 }
 
-function mergeComments(current: CommentRecord[], incoming: CommentRecord[]): CommentRecord[] {
+function mergeComments(
+  current: CommentRecord[],
+  incoming: CommentRecord[],
+): CommentRecord[] {
   const directory = new Map(current.map((comment) => [comment.id, comment]))
   for (const comment of incoming) directory.set(comment.id, comment)
   return [...directory.values()].sort(compareComments)
@@ -37,7 +46,9 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
   const isInitialized = ref(false)
   const loadPage = options.loadPage ?? loadCommentsPage
   const recoverSession = options.recoverSession ?? recoverAuthSession
-  const hasMore = computed(() => isInitialized.value && loadedPages.value < totalPages.value)
+  const hasMore = computed(
+    () => isInitialized.value && loadedPages.value < totalPages.value,
+  )
   let requestId = 0
   let activePostId = ''
   let pendingResyncPages: number | null = null
@@ -61,7 +72,12 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
   }
 
   async function load(postId: string, page: number): Promise<boolean> {
-    if (isInitialLoading.value || isLoadingMore.value || options.isMutationBlocked()) return false
+    if (
+      isInitialLoading.value ||
+      isLoadingMore.value ||
+      options.isMutationBlocked()
+    )
+      return false
     if (page > 1 && page > totalPages.value) return false
 
     const currentRequestId = ++requestId
@@ -74,26 +90,31 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
     failedPage.value = null
 
     try {
-      const response = await loadPage({ postId, page, perPage: COMMENTS_PER_PAGE })
-      if (currentRequestId !== requestId || postId !== activePostId) return false
+      const response = await loadPage({
+        postId,
+        page,
+        perPage: COMMENTS_PER_PAGE,
+      })
+      if (currentRequestId !== requestId || postId !== activePostId)
+        return false
 
       comments.value = mergeComments(comments.value, response.items)
-      for (const comment of response.items) locallyInsertedIds.delete(comment.id)
+      for (const comment of response.items)
+        locallyInsertedIds.delete(comment.id)
       loadedPages.value = Math.max(loadedPages.value, response.page)
       if (response.page === 1) isInitialized.value = true
       totalItems.value = response.totalItems
       totalPages.value = Math.max(1, response.totalPages)
       options.onActiveUserChange(recoverSession()?.user.id ?? '')
       return true
-    }
-    catch (error) {
-      if (currentRequestId !== requestId || postId !== activePostId) return false
+    } catch (error) {
+      if (currentRequestId !== requestId || postId !== activePostId)
+        return false
       failedPage.value = page
       if (initial) initialError.value = getErrorMessage(error)
       else loadMoreError.value = getErrorMessage(error)
       return false
-    }
-    finally {
+    } finally {
       if (currentRequestId === requestId) {
         isInitialLoading.value = false
         isLoadingMore.value = false
@@ -112,7 +133,10 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
 
   function retry(postId: string) {
     if (pendingResyncPages !== null) return resync(postId, pendingResyncPages)
-    return load(postId, failedPage.value ?? (comments.value.length ? loadedPages.value + 1 : 1))
+    return load(
+      postId,
+      failedPage.value ?? (comments.value.length ? loadedPages.value + 1 : 1),
+    )
   }
 
   function addCreatedComment(comment: CommentRecord) {
@@ -120,12 +144,18 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
     locallyInsertedIds.add(comment.id)
     comments.value = mergeComments(comments.value, [comment])
     totalItems.value += 1
-    totalPages.value = Math.max(1, Math.ceil(totalItems.value / COMMENTS_PER_PAGE))
+    totalPages.value = Math.max(
+      1,
+      Math.ceil(totalItems.value / COMMENTS_PER_PAGE),
+    )
   }
 
   function replaceComment(comment: CommentRecord) {
     if (!comments.value.some((item) => item.id === comment.id)) return
-    comments.value = mergeComments(comments.value.filter((item) => item.id !== comment.id), [comment])
+    comments.value = mergeComments(
+      comments.value.filter((item) => item.id !== comment.id),
+      [comment],
+    )
   }
 
   async function resync(postId: string, pageCount: number): Promise<boolean> {
@@ -141,13 +171,20 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
       let latestTotal = totalItems.value
       let latestPages = totalPages.value
       for (let page = 1; page <= pageCount; page += 1) {
-        const response = await loadPage({ postId, page, perPage: COMMENTS_PER_PAGE })
-        if (currentRequestId !== requestId || postId !== activePostId) return false
+        const response = await loadPage({
+          postId,
+          page,
+          perPage: COMMENTS_PER_PAGE,
+        })
+        if (currentRequestId !== requestId || postId !== activePostId)
+          return false
         synchronized.push(...response.items)
         latestTotal = response.totalItems
         latestPages = Math.max(1, response.totalPages)
       }
-      const insertedOutsideLoadedPages = comments.value.filter((comment) => locallyInsertedIds.has(comment.id))
+      const insertedOutsideLoadedPages = comments.value.filter((comment) =>
+        locallyInsertedIds.has(comment.id),
+      )
       for (const comment of synchronized) locallyInsertedIds.delete(comment.id)
       comments.value = mergeComments(synchronized, insertedOutsideLoadedPages)
       totalItems.value = latestTotal
@@ -156,22 +193,29 @@ export function useInfiniteComments(options: InfiniteCommentsOptions) {
       pendingResyncPages = null
       options.onActiveUserChange(recoverSession()?.user.id ?? '')
       return true
-    }
-    catch (error) {
-      if (currentRequestId !== requestId || postId !== activePostId) return false
+    } catch (error) {
+      if (currentRequestId !== requestId || postId !== activePostId)
+        return false
       loadMoreError.value = getErrorMessage(error)
       return false
-    }
-    finally {
+    } finally {
       if (currentRequestId === requestId) isLoadingMore.value = false
     }
   }
 
-  function removeAndResync(postId: string, commentId: string): Promise<boolean> {
+  function removeAndResync(
+    postId: string,
+    commentId: string,
+  ): Promise<boolean> {
     locallyInsertedIds.delete(commentId)
-    comments.value = comments.value.filter((comment) => comment.id !== commentId)
+    comments.value = comments.value.filter(
+      (comment) => comment.id !== commentId,
+    )
     totalItems.value = Math.max(0, totalItems.value - 1)
-    totalPages.value = Math.max(1, Math.ceil(totalItems.value / COMMENTS_PER_PAGE))
+    totalPages.value = Math.max(
+      1,
+      Math.ceil(totalItems.value / COMMENTS_PER_PAGE),
+    )
     const pagesToReload = Math.min(loadedPages.value, totalPages.value)
     if (pagesToReload === 0) return Promise.resolve(true)
     return resync(postId, pagesToReload)

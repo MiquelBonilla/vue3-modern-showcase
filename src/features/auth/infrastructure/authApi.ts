@@ -1,5 +1,9 @@
 import { HttpError, requestJson } from '../../../shared/lib/http'
-import { expectApiObject, expectIdentifierField, expectStringField } from '../../../shared/lib/apiContract'
+import {
+  expectApiObject,
+  expectIdentifierField,
+  expectStringField,
+} from '../../../shared/lib/apiContract'
 import type { LoginCredentials } from '../domain/authSession'
 
 export interface ApiAuthUser {
@@ -21,7 +25,9 @@ function parseAuthUser(value: unknown): ApiAuthUser {
   }
 }
 
-export async function fetchUserByCredentials(credentials: LoginCredentials): Promise<ApiAuthUser | null> {
+export async function fetchUserByCredentials(
+  credentials: LoginCredentials,
+): Promise<ApiAuthUser | null> {
   try {
     const response = await requestJson('/auth/login', {
       method: 'POST',
@@ -34,8 +40,7 @@ export async function fetchUserByCredentials(credentials: LoginCredentials): Pro
       }),
     })
     return parseAuthUser(response)
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     if (error instanceof HttpError && error.status === 401) {
       return null
     }

@@ -1,11 +1,21 @@
-import { createApp, h, nextTick, reactive, type Component, type Plugin } from 'vue'
+import {
+  createApp,
+  h,
+  nextTick,
+  reactive,
+  type Component,
+  type Plugin,
+} from 'vue'
 
 interface MountOptions {
   props?: Record<string, unknown>
   plugins?: Plugin[]
 }
 
-export async function mountComponent(component: Component, options: MountOptions = {}) {
+export async function mountComponent(
+  component: Component,
+  options: MountOptions = {},
+) {
   const props = reactive(options.props ?? {})
   const container = document.createElement('div')
   document.body.append(container)

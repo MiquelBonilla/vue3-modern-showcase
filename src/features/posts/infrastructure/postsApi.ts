@@ -55,8 +55,12 @@ function parsePost(value: unknown, path = '', contract = 'post'): ApiPost {
   }
 }
 
-function normalizeCollectionResponse(response: unknown): PostsCollectionResponse {
-  const page = parseApiPage(response, 'posts page', (item, path) => parsePost(item, path, 'posts page'))
+function normalizeCollectionResponse(
+  response: unknown,
+): PostsCollectionResponse {
+  const page = parseApiPage(response, 'posts page', (item, path) =>
+    parsePost(item, path, 'posts page'),
+  )
   return {
     items: page.data,
     totalItems: page.items,
@@ -64,15 +68,18 @@ function normalizeCollectionResponse(response: unknown): PostsCollectionResponse
   }
 }
 
-export async function fetchPostsCollection(params: PostsCollectionParams = {}): Promise<PostsCollectionResponse> {
+export async function fetchPostsCollection(
+  params: PostsCollectionParams = {},
+): Promise<PostsCollectionResponse> {
   const response = await requestJson(buildPostsCollectionQuery(params))
   return normalizeCollectionResponse(response)
 }
 
 export async function fetchAllPosts(): Promise<ApiPost[]> {
   const response = await requestJson('/posts?_sort=-createdAt')
-  return expectApiArray(response, 'posts collection')
-    .map((item, index) => parsePost(item, `[${index}]`, 'posts collection'))
+  return expectApiArray(response, 'posts collection').map((item, index) =>
+    parsePost(item, `[${index}]`, 'posts collection'),
+  )
 }
 
 export async function searchPostsPage(
@@ -92,10 +99,9 @@ export async function searchPostsPage(
     _page: String(page),
     _per_page: String(perPage),
   })
-  const response = await requestJson(
-    `/posts?${searchParams.toString()}`,
-    { signal: options.signal },
-  )
+  const response = await requestJson(`/posts?${searchParams.toString()}`, {
+    signal: options.signal,
+  })
   return normalizeCollectionResponse(response)
 }
 
@@ -107,8 +113,7 @@ export async function fetchPostById(postId: string): Promise<ApiPost | null> {
   try {
     const response = await requestJson(`/posts/${encodeURIComponent(postId)}`)
     return parsePost(response)
-  }
-  catch (error) {
+  } catch (error) {
     if (error instanceof HttpError && error.status === 404) {
       return null
     }

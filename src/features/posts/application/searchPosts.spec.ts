@@ -88,7 +88,11 @@ describe('searchPosts', () => {
 
     await searchPosts('vue', 1, 6, { signal: controller.signal })
 
-    expect(searchPostsPage).toHaveBeenCalledWith('vue', 1, 6, { signal: controller.signal })
-    expect(createPostSummaries).toHaveBeenCalledWith([apiPost], { signal: controller.signal })
+    expect(searchPostsPage).toHaveBeenCalledWith('vue', 1, 6, {
+      signal: controller.signal,
+    })
+    expect(createPostSummaries).toHaveBeenCalledWith([apiPost], {
+      signal: controller.signal,
+    })
   })
 })

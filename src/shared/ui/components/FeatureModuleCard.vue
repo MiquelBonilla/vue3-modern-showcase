@@ -14,7 +14,9 @@ defineProps<{
       <p class="feature-module-card__eyebrow">Feature module</p>
       <div class="feature-module-card__title-row">
         <h3 class="feature-module-card__title">{{ feature.title }}</h3>
-        <span class="feature-module-card__badge">{{ architectureLayers.length }} layers</span>
+        <span class="feature-module-card__badge"
+          >{{ architectureLayers.length }} layers</span
+        >
       </div>
       <p class="feature-module-card__summary">{{ feature.summary }}</p>
     </header>
@@ -26,8 +28,12 @@ defineProps<{
         class="feature-module-card__layer"
       >
         <p class="feature-module-card__layer-name">{{ layer.title }}</p>
-        <p class="feature-module-card__layer-path">{{ formatFeaturePath(feature.id, layer.id) }}</p>
-        <p class="feature-module-card__layer-description">{{ layer.description }}</p>
+        <p class="feature-module-card__layer-path">
+          {{ formatFeaturePath(feature.id, layer.id) }}
+        </p>
+        <p class="feature-module-card__layer-description">
+          {{ layer.description }}
+        </p>
       </li>
     </ul>
   </article>

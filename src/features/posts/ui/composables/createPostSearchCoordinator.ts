@@ -2,7 +2,11 @@ import type { PostsPage } from '../../domain/post'
 
 interface PostSearchCoordinatorOptions {
   debounceMs?: number
-  execute: (searchTerm: string, page: number, signal: AbortSignal) => Promise<PostsPage>
+  execute: (
+    searchTerm: string,
+    page: number,
+    signal: AbortSignal,
+  ) => Promise<PostsPage>
   onStart: () => void
   onSuccess: (response: PostsPage, searchTerm: string) => void
   onError: (error: unknown) => void
@@ -61,18 +65,20 @@ export function createPostSearchCoordinator(
     options.onStart()
 
     try {
-      const response = await options.execute(normalizedTerm, page, controller.signal)
+      const response = await options.execute(
+        normalizedTerm,
+        page,
+        controller.signal,
+      )
 
       if (requestId === latestRequestId && !controller.signal.aborted) {
         options.onSuccess(response, normalizedTerm)
       }
-    }
-    catch (error) {
+    } catch (error) {
       if (requestId === latestRequestId && !controller.signal.aborted) {
         options.onError(error)
       }
-    }
-    finally {
+    } finally {
       if (requestId === latestRequestId) {
         activeController = undefined
         options.onFinish()

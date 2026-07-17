@@ -1,7 +1,10 @@
 import { nextTick, ref, type Ref } from 'vue'
 import { recoverAuthSession } from '../../../auth/application/manageAuthSession'
 import { getErrorMessage } from '../../../../shared/lib/http'
-import { deleteCommentById, updateCommentBody } from '../../application/mutateComment'
+import {
+  deleteCommentById,
+  updateCommentBody,
+} from '../../application/mutateComment'
 import type { CommentRecord, UpdateCommentInput } from '../../domain/comment'
 
 interface CommentManagementOptions {
@@ -17,7 +20,10 @@ interface CommentManagementOptions {
   focusElement?: (id: string) => boolean
 }
 
-export type ActiveCommentMutation = { commentId: string, type: 'delete' | 'update' }
+export type ActiveCommentMutation = {
+  commentId: string
+  type: 'delete' | 'update'
+}
 
 export function useCommentManagement(options: CommentManagementOptions) {
   const editingCommentId = ref<string | null>(null)
@@ -30,11 +36,13 @@ export function useCommentManagement(options: CommentManagementOptions) {
   const updateComment = options.updateComment ?? updateCommentBody
   const deleteComment = options.deleteComment ?? deleteCommentById
   const recoverSession = options.recoverSession ?? recoverAuthSession
-  const focusElement = options.focusElement ?? ((id: string) => {
-    const element = document.getElementById(id)
-    element?.focus()
-    return Boolean(element)
-  })
+  const focusElement =
+    options.focusElement ??
+    ((id: string) => {
+      const element = document.getElementById(id)
+      element?.focus()
+      return Boolean(element)
+    })
   let mutationId = 0
 
   function clearActionFeedback(commentId: string) {
@@ -46,9 +54,16 @@ export function useCommentManagement(options: CommentManagementOptions) {
     actionSessionExpired.value = nextExpired
   }
 
-  function setActionError(commentId: string, message: string, sessionExpired = false) {
+  function setActionError(
+    commentId: string,
+    message: string,
+    sessionExpired = false,
+  ) {
     actionErrors.value = { ...actionErrors.value, [commentId]: message }
-    actionSessionExpired.value = { ...actionSessionExpired.value, [commentId]: sessionExpired }
+    actionSessionExpired.value = {
+      ...actionSessionExpired.value,
+      [commentId]: sessionExpired,
+    }
   }
 
   function reset() {
@@ -63,7 +78,10 @@ export function useCommentManagement(options: CommentManagementOptions) {
   }
 
   function isOwnComment(comment: CommentRecord): boolean {
-    return Boolean(options.activeUserId.value && comment.userId === options.activeUserId.value)
+    return Boolean(
+      options.activeUserId.value &&
+      comment.userId === options.activeUserId.value,
+    )
   }
 
   function startEditing(comment: CommentRecord) {
@@ -81,7 +99,8 @@ export function useCommentManagement(options: CommentManagementOptions) {
     editingCommentId.value = null
     editBody.value = ''
     editValidationMessage.value = ''
-    if (commentId) void nextTick(() => focusElement(`edit-comment-action-${commentId}`))
+    if (commentId)
+      void nextTick(() => focusElement(`edit-comment-action-${commentId}`))
   }
 
   function requestDeletion(comment: CommentRecord) {
@@ -95,14 +114,19 @@ export function useCommentManagement(options: CommentManagementOptions) {
   function cancelDeletion() {
     const commentId = pendingDeleteCommentId.value
     pendingDeleteCommentId.value = null
-    if (commentId) void nextTick(() => focusElement(`delete-comment-action-${commentId}`))
+    if (commentId)
+      void nextTick(() => focusElement(`delete-comment-action-${commentId}`))
   }
 
   function resolveSession(comment: CommentRecord) {
     const session = recoverSession()
     options.activeUserId.value = session?.user.id ?? ''
     if (!session) {
-      setActionError(comment.id, 'Your session has expired. Sign in again to continue.', true)
+      setActionError(
+        comment.id,
+        'Your session has expired. Sign in again to continue.',
+        true,
+      )
       return null
     }
     if (session.user.id !== comment.userId) {
@@ -130,31 +154,56 @@ export function useCommentManagement(options: CommentManagementOptions) {
     clearActionFeedback(comment.id)
 
     try {
-      const updatedComment = await updateComment({ commentId: comment.id, body: normalizedBody })
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
+      const updatedComment = await updateComment({
+        commentId: comment.id,
+        body: normalizedBody,
+      })
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value ||
+        commentsRequestId !== options.commentsRequestId()
+      )
+        return
       editingCommentId.value = null
       editBody.value = ''
       options.onUpdated(updatedComment)
       shouldRestoreFocus = true
-    }
-    catch (error) {
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
+    } catch (error) {
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value ||
+        commentsRequestId !== options.commentsRequestId()
+      )
+        return
       setActionError(comment.id, getErrorMessage(error))
-    }
-    finally {
-      if (currentMutationId === mutationId && requestedPostId === options.postId.value) activeMutation.value = null
+    } finally {
+      if (
+        currentMutationId === mutationId &&
+        requestedPostId === options.postId.value
+      )
+        activeMutation.value = null
     }
 
     if (!shouldRestoreFocus) return
     await nextTick()
-    if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || activeMutation.value) return
+    if (
+      currentMutationId !== mutationId ||
+      requestedPostId !== options.postId.value ||
+      activeMutation.value
+    )
+      return
     if (!focusElement(`edit-comment-action-${comment.id}`)) {
       focusElement('comments-title')
     }
   }
 
   async function confirmDeletion(comment: CommentRecord) {
-    if (activeMutation.value || options.isComposerSubmitting() || !resolveSession(comment)) return
+    if (
+      activeMutation.value ||
+      options.isComposerSubmitting() ||
+      !resolveSession(comment)
+    )
+      return
     const currentMutationId = ++mutationId
     const requestedPostId = options.postId.value
     const commentsRequestId = options.commentsRequestId()
@@ -163,20 +212,36 @@ export function useCommentManagement(options: CommentManagementOptions) {
 
     try {
       await deleteComment(comment.id)
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value ||
+        commentsRequestId !== options.commentsRequestId()
+      )
+        return
       pendingDeleteCommentId.value = null
       const reloaded = await options.onDeleted(requestedPostId, comment.id)
-      if (reloaded && currentMutationId === mutationId && requestedPostId === options.postId.value) {
+      if (
+        reloaded &&
+        currentMutationId === mutationId &&
+        requestedPostId === options.postId.value
+      ) {
         await nextTick()
         focusElement('comments-title')
       }
-    }
-    catch (error) {
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value || commentsRequestId !== options.commentsRequestId()) return
+    } catch (error) {
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value ||
+        commentsRequestId !== options.commentsRequestId()
+      )
+        return
       setActionError(comment.id, getErrorMessage(error))
-    }
-    finally {
-      if (currentMutationId === mutationId && requestedPostId === options.postId.value) activeMutation.value = null
+    } finally {
+      if (
+        currentMutationId === mutationId &&
+        requestedPostId === options.postId.value
+      )
+        activeMutation.value = null
     }
   }
 

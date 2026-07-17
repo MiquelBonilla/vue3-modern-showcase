@@ -6,7 +6,9 @@ import type { AuthSession } from '../../auth/domain/authSession'
 
 const recoverAuthSession = vi.fn<() => AuthSession | null>()
 
-vi.mock('../../auth/application/manageAuthSession', () => ({ recoverAuthSession }))
+vi.mock('../../auth/application/manageAuthSession', () => ({
+  recoverAuthSession,
+}))
 
 const { createAppRouter } = await import('./appRouter')
 
@@ -20,13 +22,16 @@ const session: AuthSession = {
 describe('appRouter guards', () => {
   beforeEach(() => recoverAuthSession.mockReset())
 
-  it.each(['/', '/posts/42'])('redirects a guest away from protected path %s', async (path) => {
-    recoverAuthSession.mockReturnValue(null)
-    const router = createAppRouter(createMemoryHistory())
-    await router.push(path)
+  it.each(['/', '/posts/42'])(
+    'redirects a guest away from protected path %s',
+    async (path) => {
+      recoverAuthSession.mockReturnValue(null)
+      const router = createAppRouter(createMemoryHistory())
+      await router.push(path)
 
-    expect(router.currentRoute.value.name).toBe('login')
-  })
+      expect(router.currentRoute.value.name).toBe('login')
+    },
+  )
 
   it('redirects an authenticated user away from login', async () => {
     recoverAuthSession.mockReturnValue(session)
@@ -54,7 +59,10 @@ describe('appRouter guards', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 
-  it.each([[null, 'login'], [session, 'home']] as const)(
+  it.each([
+    [null, 'login'],
+    [session, 'home'],
+  ] as const)(
     'routes an unknown URL according to the recovered session',
     async (recoveredSession, expectedRoute) => {
       recoverAuthSession.mockReturnValue(recoveredSession)
