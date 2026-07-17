@@ -30,6 +30,10 @@ export interface PostsCollectionResponse {
   totalPages: number
 }
 
+export interface SearchPostsPageOptions {
+  signal?: AbortSignal
+}
+
 function buildPostsCollectionQuery(params: PostsCollectionParams = {}): string {
   const searchParams = new URLSearchParams({
     _sort: '-createdAt',
@@ -61,6 +65,7 @@ export async function searchPostsPage(
   searchTerm: string,
   page: number,
   perPage: number,
+  options: SearchPostsPageOptions = {},
 ): Promise<PostsCollectionResponse> {
   const where = {
     or: [
@@ -73,7 +78,10 @@ export async function searchPostsPage(
     _page: String(page),
     _per_page: String(perPage),
   })
-  const response = await requestJson<PaginatedResponse<ApiPost>>(`/posts?${searchParams.toString()}`)
+  const response = await requestJson<PaginatedResponse<ApiPost>>(
+    `/posts?${searchParams.toString()}`,
+    { signal: options.signal },
+  )
   return normalizeCollectionResponse(response)
 }
 

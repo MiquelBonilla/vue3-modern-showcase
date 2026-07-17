@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { getErrorMessage } from '../../../shared/lib/http'
 import type { PostSummary } from '../domain/post'
 import { loadAllPosts } from '../application/loadAllPosts'
 import { searchPosts } from '../application/searchPosts'
+import { createPostSearchCoordinator } from './composables/createPostSearchCoordinator'
 
 const PRESENTATION_POSTS_PER_PAGE = 6
 
@@ -21,7 +22,6 @@ const selectedTag = ref('')
 const currentPage = ref(1)
 const searchTotalItems = ref(0)
 const searchTotalPages = ref(1)
-let latestSearchRequestId = 0
 
 const hasPosts = computed(() => basePosts.value.length > 0)
 const authorOptions = computed(() => {
@@ -90,52 +90,7 @@ const resultsSummary = computed(() => {
   return `${filteredPosts.value.length} of ${activePosts.value.length} posts`
 })
 
-async function loadSearchPage(searchTerm: string, page: number) {
-  const requestId = ++latestSearchRequestId
-  isSearching.value = true
-  searchErrorMessage.value = ''
-
-  try {
-    const response = await searchPosts(searchTerm, page, PRESENTATION_POSTS_PER_PAGE)
-
-    if (requestId !== latestSearchRequestId) {
-      return
-    }
-
-    activePosts.value = response.items
-    activeSearchTerm.value = searchTerm
-    currentPage.value = response.page
-    searchTotalItems.value = response.totalItems
-    searchTotalPages.value = Math.max(1, response.totalPages)
-  }
-  catch (error) {
-    if (requestId !== latestSearchRequestId) {
-      return
-    }
-
-    searchErrorMessage.value = getErrorMessage(error)
-  }
-  finally {
-    if (requestId === latestSearchRequestId) {
-      isSearching.value = false
-    }
-  }
-}
-
-async function submitSearch() {
-  const searchTerm = searchInput.value.trim()
-
-  if (!searchTerm) {
-    clearSearch()
-    return
-  }
-
-  await loadSearchPage(searchTerm, 1)
-}
-
-function clearSearch() {
-  latestSearchRequestId += 1
-  searchInput.value = ''
+function resetSearchState() {
   activeSearchTerm.value = ''
   searchErrorMessage.value = ''
   isSearching.value = false
@@ -143,6 +98,39 @@ function clearSearch() {
   currentPage.value = 1
   searchTotalItems.value = 0
   searchTotalPages.value = 1
+}
+
+const postSearch = createPostSearchCoordinator({
+  execute: (searchTerm, page, signal) => {
+    return searchPosts(searchTerm, page, PRESENTATION_POSTS_PER_PAGE, { signal })
+  },
+  onStart: () => {
+    isSearching.value = true
+    searchErrorMessage.value = ''
+  },
+  onSuccess: (response, searchTerm) => {
+    activePosts.value = response.items
+    activeSearchTerm.value = searchTerm
+    currentPage.value = response.page
+    searchTotalItems.value = response.totalItems
+    searchTotalPages.value = Math.max(1, response.totalPages)
+  },
+  onError: (error) => {
+    searchErrorMessage.value = getErrorMessage(error)
+  },
+  onFinish: () => {
+    isSearching.value = false
+  },
+  onEmpty: resetSearchState,
+})
+
+async function submitSearch() {
+  await postSearch.submit(searchInput.value)
+}
+
+function clearSearch() {
+  postSearch.clear()
+  searchInput.value = ''
 }
 
 function resetFilters() {
@@ -158,7 +146,7 @@ async function goToPreviousPage() {
   const targetPage = Math.max(1, currentPage.value - 1)
 
   if (activeSearchTerm.value) {
-    await loadSearchPage(activeSearchTerm.value, targetPage)
+    await postSearch.loadPage(activeSearchTerm.value, targetPage)
     return
   }
 
@@ -169,7 +157,7 @@ async function goToNextPage() {
   const targetPage = Math.min(totalPresentationPages.value, currentPage.value + 1)
 
   if (activeSearchTerm.value) {
-    await loadSearchPage(activeSearchTerm.value, targetPage)
+    await postSearch.loadPage(activeSearchTerm.value, targetPage)
     return
   }
 
@@ -211,6 +199,14 @@ async function fetchPosts() {
 
 onMounted(() => {
   fetchPosts()
+})
+
+onBeforeUnmount(() => {
+  postSearch.dispose()
+})
+
+watch(searchInput, (searchTerm) => {
+  postSearch.schedule(searchTerm)
 })
 
 watch([selectedAuthorId, selectedTag], () => {
@@ -280,7 +276,7 @@ watch(localTotalPages, (totalPages) => {
           <button
             class="home-view__search-submit"
             type="submit"
-            :disabled="!searchInput.trim()"
+            :disabled="!searchInput.trim() || isSearching"
           >
             {{ isSearching ? 'Searching...' : 'Search' }}
           </button>
@@ -383,7 +379,7 @@ watch(localTotalPages, (totalPages) => {
         <button
           class="home-view__pagination-button"
           type="button"
-          :disabled="currentPage === 1"
+          :disabled="currentPage === 1 || isSearching"
           @click="goToPreviousPage"
         >
           Previous
@@ -396,7 +392,7 @@ watch(localTotalPages, (totalPages) => {
         <button
           class="home-view__pagination-button"
           type="button"
-          :disabled="currentPage === totalPresentationPages"
+          :disabled="currentPage === totalPresentationPages || isSearching"
           @click="goToNextPage"
         >
           Next

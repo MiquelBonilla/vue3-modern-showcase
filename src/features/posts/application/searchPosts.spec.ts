@@ -47,9 +47,9 @@ describe('searchPosts', () => {
     const result = await searchPosts('  vue  ', 2, 6)
 
     expect(searchPostsPage).toHaveBeenCalledOnce()
-    expect(searchPostsPage).toHaveBeenCalledWith('  vue  ', 2, 6)
+    expect(searchPostsPage).toHaveBeenCalledWith('  vue  ', 2, 6, {})
     expect(createPostSummaries).toHaveBeenCalledOnce()
-    expect(createPostSummaries).toHaveBeenCalledWith([apiPost])
+    expect(createPostSummaries).toHaveBeenCalledWith([apiPost], {})
     expect(result).toEqual({
       items: [postSummary],
       page: 2,
@@ -75,5 +75,20 @@ describe('searchPosts', () => {
       totalPages: 2,
     })
     expect(searchPostsPage).toHaveBeenCalledOnce()
+  })
+
+  it('forwards the same abort signal through posts and author resolution', async () => {
+    const controller = new AbortController()
+    vi.mocked(searchPostsPage).mockResolvedValue({
+      items: [apiPost],
+      totalItems: 1,
+      totalPages: 1,
+    })
+    vi.mocked(createPostSummaries).mockResolvedValue([postSummary])
+
+    await searchPosts('vue', 1, 6, { signal: controller.signal })
+
+    expect(searchPostsPage).toHaveBeenCalledWith('vue', 1, 6, { signal: controller.signal })
+    expect(createPostSummaries).toHaveBeenCalledWith([apiPost], { signal: controller.signal })
   })
 })

@@ -17,18 +17,25 @@ export function normalizeUserProfile(user: ApiUserRecord): UserProfile {
   }
 }
 
-export function fetchUsersCollection(): Promise<ApiUserRecord[]> {
-  return requestJson<ApiUserRecord[]>('/users')
+export interface ResolveUsersOptions {
+  signal?: AbortSignal
 }
 
-export async function resolveUsersDirectory(userIds: Array<string | number>): Promise<Map<string, UserProfile>> {
+export function fetchUsersCollection(options: ResolveUsersOptions = {}): Promise<ApiUserRecord[]> {
+  return requestJson<ApiUserRecord[]>('/users', { signal: options.signal })
+}
+
+export async function resolveUsersDirectory(
+  userIds: Array<string | number>,
+  options: ResolveUsersOptions = {},
+): Promise<Map<string, UserProfile>> {
   const requestedIds = new Set(userIds.map(String).filter(Boolean))
 
   if (requestedIds.size === 0) {
     return new Map()
   }
 
-  const users = await fetchUsersCollection()
+  const users = await fetchUsersCollection(options)
 
   return new Map(
     users
