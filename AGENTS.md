@@ -8,11 +8,10 @@ Use Node.js versions allowed by `package.json` (`^22.18.0` or `>=24.12.0`).
 
 - `npm install`: install project dependencies.
 - `npm run dev`: start the Vite development server with hot reload.
+- `npm run test`: run the Vitest unit test suite once in non-interactive mode.
 - `npm run typecheck`: run the TypeScript and Vue type checks.
 - `npm run build`: create a production build in `dist/`.
 - `npm run preview`: serve the production build locally for a final check.
-
-There is no test script configured yet, so validate changes by running `npm run build` and checking the app in `npm run dev`.
 
 ## Coding Style & Naming Conventions
 Follow the existing Vue Single File Component style used in `src/`. Use 2-space indentation in `.vue`, `.ts`, and CSS files. The application standard is TypeScript plus ECMAScript modules for app code and configuration whenever the toolchain supports it. Name Vue components in PascalCase, for example `FeatureHero.vue`, and keep asset filenames lowercase when practical, for example `hero-banner.svg`. Prefer the Composition API with `<script setup lang="ts">` for new components to stay consistent with the current codebase.
@@ -65,8 +64,9 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 - Before finishing work, remove temporary debugging artifacts and verify the app still builds.
 
 ## Testing Guidelines
-Automated tests are not set up yet. When adding tests, place them near the related source or under a future `tests/` directory, and use filenames ending in `.spec.js` or `.test.js`. Until a framework is added, every change should at minimum:
+Use Vitest for unit tests. Place tests near the related source or under a future `tests/` directory, write them in TypeScript, and use filenames ending in `.spec.ts` or `.test.ts`. Every change should at minimum:
 
+- pass `npm run test`
 - build successfully with `npm run build`
 - be checked in the browser with `npm run dev`
 - include a brief note in the PR describing what was verified

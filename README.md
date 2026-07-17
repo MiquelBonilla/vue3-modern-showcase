@@ -55,6 +55,14 @@ npm run build
 npm run typecheck
 ```
 
+## Unit tests
+
+Run the colocated TypeScript unit tests once with Vitest:
+
+```sh
+npm run test
+```
+
 ## Notes
 
 - The mock API serves `mock-api/db.json` on port `3001`.
