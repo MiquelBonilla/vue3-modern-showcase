@@ -1,4 +1,12 @@
 import { HttpError, requestJson } from '../../../shared/lib/http'
+import {
+  expectApiArray,
+  expectApiObject,
+  expectIdentifierField,
+  expectStringArrayField,
+  expectStringField,
+  parseApiPage,
+} from '../../../shared/lib/apiContract'
 
 export interface ApiPost {
   id: string | number
@@ -7,16 +15,6 @@ export interface ApiPost {
   body: string
   tags: string[]
   createdAt: string
-}
-
-interface PaginatedResponse<T> {
-  first?: number | null
-  prev?: number | null
-  next?: number | null
-  last?: number | null
-  pages?: number
-  items?: number
-  data: T[]
 }
 
 export interface PostsCollectionParams {
@@ -44,21 +42,37 @@ function buildPostsCollectionQuery(params: PostsCollectionParams = {}): string {
   return `/posts?${searchParams.toString()}`
 }
 
-function normalizeCollectionResponse(response: PaginatedResponse<ApiPost>): PostsCollectionResponse {
+function parsePost(value: unknown, path = '', contract = 'post'): ApiPost {
+  const object = expectApiObject(value, contract, path)
+
   return {
-    items: response.data,
-    totalItems: response.items ?? response.data.length,
-    totalPages: response.pages ?? 1,
+    id: expectIdentifierField(object, 'id', contract, path),
+    userId: expectIdentifierField(object, 'userId', contract, path),
+    title: expectStringField(object, 'title', contract, path),
+    body: expectStringField(object, 'body', contract, path),
+    tags: expectStringArrayField(object, 'tags', contract, path),
+    createdAt: expectStringField(object, 'createdAt', contract, path),
+  }
+}
+
+function normalizeCollectionResponse(response: unknown): PostsCollectionResponse {
+  const page = parseApiPage(response, 'posts page', (item, path) => parsePost(item, path, 'posts page'))
+  return {
+    items: page.data,
+    totalItems: page.items,
+    totalPages: page.pages,
   }
 }
 
 export async function fetchPostsCollection(params: PostsCollectionParams = {}): Promise<PostsCollectionResponse> {
-  const response = await requestJson<PaginatedResponse<ApiPost>>(buildPostsCollectionQuery(params))
+  const response = await requestJson(buildPostsCollectionQuery(params))
   return normalizeCollectionResponse(response)
 }
 
-export function fetchAllPosts(): Promise<ApiPost[]> {
-  return requestJson<ApiPost[]>('/posts?_sort=-createdAt')
+export async function fetchAllPosts(): Promise<ApiPost[]> {
+  const response = await requestJson('/posts?_sort=-createdAt')
+  return expectApiArray(response, 'posts collection')
+    .map((item, index) => parsePost(item, `[${index}]`, 'posts collection'))
 }
 
 export async function searchPostsPage(
@@ -78,7 +92,7 @@ export async function searchPostsPage(
     _page: String(page),
     _per_page: String(perPage),
   })
-  const response = await requestJson<PaginatedResponse<ApiPost>>(
+  const response = await requestJson(
     `/posts?${searchParams.toString()}`,
     { signal: options.signal },
   )
@@ -91,7 +105,8 @@ export function fetchPostsPreview(): Promise<PostsCollectionResponse> {
 
 export async function fetchPostById(postId: string): Promise<ApiPost | null> {
   try {
-    return await requestJson<ApiPost>(`/posts/${encodeURIComponent(postId)}`)
+    const response = await requestJson(`/posts/${encodeURIComponent(postId)}`)
+    return parsePost(response)
   }
   catch (error) {
     if (error instanceof HttpError && error.status === 404) {

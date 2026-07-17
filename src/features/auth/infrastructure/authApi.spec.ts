@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { HttpError, requestJson } from '../../../shared/lib/http'
+import { ApiContractError } from '../../../shared/lib/apiContract'
 import { fetchUserByCredentials } from './authApi'
 
 vi.mock('../../../shared/lib/http', async (importOriginal) => {
@@ -19,18 +20,30 @@ describe('authApi', () => {
       email: 'carla@example.com',
       avatar: '/carla.svg',
     }
-    vi.mocked(requestJson).mockResolvedValue(publicProfile)
+    vi.mocked(requestJson).mockResolvedValue({ ...publicProfile, password: 'must-not-cross-boundary' })
 
     await expect(fetchUserByCredentials({
       username: '  carla  ',
       password: 'carla123',
-    })).resolves.toBe(publicProfile)
+    })).resolves.toEqual(publicProfile)
 
     expect(requestJson).toHaveBeenCalledWith('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'carla', password: 'carla123' }),
     })
+  })
+
+  it.each([
+    [null, '', 'object'],
+    [{ name: 'alice', email: 'a@example.com', avatar: '/a.svg' }, 'id', 'non-empty string or safe integer'],
+    [{ id: '', name: 'alice', email: 'a@example.com', avatar: '/a.svg' }, 'id', 'non-empty string or safe integer'],
+    [{ id: 1, name: 42, email: 'a@example.com', avatar: '/a.svg' }, 'name', 'string'],
+  ])('rejects malformed successful login payloads', async (payload, path, expected) => {
+    vi.mocked(requestJson).mockResolvedValue(payload)
+
+    await expect(fetchUserByCredentials({ username: 'alice', password: 'alice123' }))
+      .rejects.toEqual(new ApiContractError('auth user', path, expected))
   })
 
   it('normalizes an unauthorized response to an invalid login result', async () => {
