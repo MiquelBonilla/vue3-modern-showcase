@@ -33,6 +33,7 @@ Follow the existing Vue Single File Component style used in `src/`. Use 2-space 
 
 ## State And Data Flow
 - Keep state as local as possible. Do not introduce global state until at least two distant parts of the app truly need shared reactive data.
+- Keep cross-feature domain contracts in `src/shared/domain/` so feature domain modules do not depend on API or other infrastructure modules.
 - Centralize API access behind dedicated service modules when remote data is introduced. Components should not build fetch URLs inline.
 - Normalize mock data and API responses before they reach presentational components so the UI layer stays predictable.
 - Handle loading, empty, success, and error states explicitly for every async view.

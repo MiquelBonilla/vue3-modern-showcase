@@ -1,4 +1,4 @@
-import type { UserProfile } from '../../../shared/lib/usersApi'
+import type { UserProfile } from '../../../shared/domain/userProfile'
 
 export interface CommentRecord {
   id: string
