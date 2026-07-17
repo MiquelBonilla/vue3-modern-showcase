@@ -1,15 +1,9 @@
 import { requestJson } from './http'
+import type { UserProfile } from '../domain/userProfile'
 
 export interface ApiUserRecord {
   id: string | number
   name: string
-  email: string
-  avatar: string
-}
-
-export interface UserProfile {
-  id: string
-  username: string
   email: string
   avatar: string
 }

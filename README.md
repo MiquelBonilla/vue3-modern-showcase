@@ -23,6 +23,12 @@ The frontend reads this value through the shared `API_BASE_URL` constant in `src
 npm install
 ```
 
+## Project structure
+
+Cross-feature domain contracts live in `src/shared/domain/`. Feature domain
+modules may import these contracts without depending on shared API or other
+infrastructure modules.
+
 ## Development
 
 Start the mock API:
