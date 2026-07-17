@@ -19,6 +19,8 @@ const searchErrorMessage = ref('')
 const selectedAuthorId = ref('')
 const selectedTag = ref('')
 const currentPage = ref(1)
+const searchTotalItems = ref(0)
+const searchTotalPages = ref(1)
 let latestSearchRequestId = 0
 
 const hasPosts = computed(() => basePosts.value.length > 0)
@@ -49,10 +51,17 @@ const filteredPosts = computed(() => {
 })
 const hasActiveFilters = computed(() => Boolean(selectedAuthorId.value || selectedTag.value))
 const hasFilteredPosts = computed(() => filteredPosts.value.length > 0)
-const totalPresentationPages = computed(() => {
+const localTotalPages = computed(() => {
   return Math.max(1, Math.ceil(filteredPosts.value.length / PRESENTATION_POSTS_PER_PAGE))
 })
+const totalPresentationPages = computed(() => {
+  return activeSearchTerm.value ? searchTotalPages.value : localTotalPages.value
+})
 const visiblePosts = computed(() => {
+  if (activeSearchTerm.value) {
+    return filteredPosts.value
+  }
+
   const startIndex = (currentPage.value - 1) * PRESENTATION_POSTS_PER_PAGE
   return filteredPosts.value.slice(startIndex, startIndex + PRESENTATION_POSTS_PER_PAGE)
 })
@@ -60,35 +69,44 @@ const hasSearchState = computed(() => Boolean(
   searchInput.value || activeSearchTerm.value || searchErrorMessage.value || isSearching.value,
 ))
 const emptyResultsMessage = computed(() => {
-  if (activePosts.value.length === 0 && activeSearchTerm.value) {
+  if (activeSearchTerm.value && searchTotalItems.value === 0) {
     return `No posts found for “${activeSearchTerm.value}”.`
+  }
+
+  if (activeSearchTerm.value) {
+    return hasActiveFilters.value
+      ? 'No posts on this page match the selected filters.'
+      : 'No posts available on this page.'
   }
 
   return 'No posts match the selected filters.'
 })
-
-async function submitSearch() {
-  const searchTerm = searchInput.value.trim()
-
-  if (!searchTerm) {
-    clearSearch()
-    return
+const resultsSummary = computed(() => {
+  if (activeSearchTerm.value) {
+    const pageCount = `${filteredPosts.value.length} of ${activePosts.value.length} posts on this page`
+    return `${pageCount} (${searchTotalItems.value} total for “${activeSearchTerm.value}”)`
   }
 
+  return `${filteredPosts.value.length} of ${activePosts.value.length} posts`
+})
+
+async function loadSearchPage(searchTerm: string, page: number) {
   const requestId = ++latestSearchRequestId
   isSearching.value = true
   searchErrorMessage.value = ''
 
   try {
-    const matchingPosts = await searchPosts(searchTerm)
+    const response = await searchPosts(searchTerm, page, PRESENTATION_POSTS_PER_PAGE)
 
     if (requestId !== latestSearchRequestId) {
       return
     }
 
-    activePosts.value = matchingPosts
+    activePosts.value = response.items
     activeSearchTerm.value = searchTerm
-    currentPage.value = 1
+    currentPage.value = response.page
+    searchTotalItems.value = response.totalItems
+    searchTotalPages.value = Math.max(1, response.totalPages)
   }
   catch (error) {
     if (requestId !== latestSearchRequestId) {
@@ -104,6 +122,17 @@ async function submitSearch() {
   }
 }
 
+async function submitSearch() {
+  const searchTerm = searchInput.value.trim()
+
+  if (!searchTerm) {
+    clearSearch()
+    return
+  }
+
+  await loadSearchPage(searchTerm, 1)
+}
+
 function clearSearch() {
   latestSearchRequestId += 1
   searchInput.value = ''
@@ -112,20 +141,39 @@ function clearSearch() {
   isSearching.value = false
   activePosts.value = basePosts.value
   currentPage.value = 1
+  searchTotalItems.value = 0
+  searchTotalPages.value = 1
 }
 
 function resetFilters() {
   selectedAuthorId.value = ''
   selectedTag.value = ''
-  currentPage.value = 1
+
+  if (!activeSearchTerm.value) {
+    currentPage.value = 1
+  }
 }
 
-function goToPreviousPage() {
-  currentPage.value = Math.max(1, currentPage.value - 1)
+async function goToPreviousPage() {
+  const targetPage = Math.max(1, currentPage.value - 1)
+
+  if (activeSearchTerm.value) {
+    await loadSearchPage(activeSearchTerm.value, targetPage)
+    return
+  }
+
+  currentPage.value = targetPage
 }
 
-function goToNextPage() {
-  currentPage.value = Math.min(totalPresentationPages.value, currentPage.value + 1)
+async function goToNextPage() {
+  const targetPage = Math.min(totalPresentationPages.value, currentPage.value + 1)
+
+  if (activeSearchTerm.value) {
+    await loadSearchPage(activeSearchTerm.value, targetPage)
+    return
+  }
+
+  currentPage.value = targetPage
 }
 
 function formatPublishedAt(value: string): string {
@@ -166,10 +214,16 @@ onMounted(() => {
 })
 
 watch([selectedAuthorId, selectedTag], () => {
-  currentPage.value = 1
+  if (!activeSearchTerm.value) {
+    currentPage.value = 1
+  }
 })
 
-watch(totalPresentationPages, (totalPages) => {
+watch(localTotalPages, (totalPages) => {
+  if (activeSearchTerm.value) {
+    return
+  }
+
   if (currentPage.value > totalPages) {
     currentPage.value = totalPages
   }
@@ -196,7 +250,7 @@ watch(totalPresentationPages, (totalPages) => {
           <div>
             <h1 id="post-filters-title">Explore posts</h1>
             <p role="status" aria-live="polite">
-              {{ filteredPosts.length }} of {{ activePosts.length }} posts
+              {{ resultsSummary }}
             </p>
           </div>
 
@@ -322,7 +376,7 @@ watch(totalPresentationPages, (totalPages) => {
       </section>
 
       <nav
-        v-if="hasFilteredPosts && totalPresentationPages > 1"
+        v-if="totalPresentationPages > 1"
         class="home-view__pagination"
         aria-label="Posts pagination"
       >
