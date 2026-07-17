@@ -1,12 +1,13 @@
-Title: Hacer reproducible y versionado el backend simulado
+Title: Evitar la exposición de contraseñas en la API simulada
 
 Status: DONE
 
 Plan:
-- Crear una semilla versionada y determinista para `json-server` con los 4 usuarios de demostración, los 40 posts y los 200 comentarios canónicos, descartando las mutaciones locales añadidas durante pruebas y usando únicamente credenciales ficticias claramente documentadas.
-- Mantener `mock-api/db.json` como base mutable ignorada por Git y añadir un script TypeScript que la genere desde la semilla solo cuando no exista, evitando sobrescribir datos locales al iniciar el servidor.
-- Integrar la preparación automática en `npm run dev:api` y ofrecer un comando explícito de reinicio para restaurar la base desde la semilla cuando el desarrollador lo solicite.
-- Ajustar `.gitignore` para versionar la semilla sin incluir la base mutable, y actualizar `README.md` con el flujo de creación/reinicio, las credenciales exclusivamente demo y la advertencia de no introducir datos reales ni secretos.
-- Añadir pruebas unitarias del generador para comprobar la creación desde cero, la conservación de una base existente y el reinicio explícito, sin depender del estado local de `mock-api/db.json`.
-- Verificar que un entorno equivalente a un clon limpio puede preparar y arrancar la API, que los recursos esperados responden y que `npm run test`, `npm run typecheck` y `npm run build` finalizan correctamente.
-- Pasar la implementación por el rol `validator`, comprobar que resuelve el hallazgo 1 sin introducir datos sensibles ni complejidad innecesaria y presentar el resultado al usuario antes de crear cualquier commit.
+- Separar en la semilla los perfiles públicos de las credenciales ficticias: el recurso persistido `users` contendrá únicamente `id`, `name`, `email` y `avatar`, mientras que las contraseñas demo quedarán disponibles solo para el proceso local de autenticación y nunca se incluirán en las respuestas REST de usuarios.
+- Sustituir el arranque directo de `json-server` por un servidor TypeScript local que conserve sus recursos y comportamiento CRUD, pero añada `POST /auth/login`; este endpoint recibirá `{ username, password }` en el cuerpo, comparará las credenciales demo en el servidor y devolverá solo el perfil público o un error genérico de credenciales inválidas.
+- Cambiar el adaptador de autenticación para usar `POST /auth/login`, eliminar la contraseña del DTO de respuesta y mantener el contrato de aplicación actual de sesión y token simulados sin incluir secretos en URLs ni respuestas.
+- Mantener `GET /users` como contrato público para resolver autores y comprobar explícitamente que ni la colección completa ni los perfiles individuales contienen `password` u otro dato de autenticación.
+- Añadir pruebas unitarias del adaptador y del flujo de sesión que verifiquen método, cuerpo, normalización y rechazo de credenciales, además de pruebas del servidor/contrato que cubran login válido, login inválido y ausencia de contraseñas en `/users`.
+- Actualizar los scripts de desarrollo y la documentación para describir el nuevo endpoint, el carácter público de `/users` y los límites de seguridad: credenciales visibles y ficticias en el repositorio, HTTP local sin TLS, sin hashing robusto, rate limiting, autorización de recursos ni validación servidor del token; por tanto, sigue siendo una simulación no apta para producción.
+- Verificar que la preparación y el reinicio de la base siguen siendo deterministas, que posts y comentarios conservan su funcionamiento, que la API arranca desde un estado limpio y que `npm run test`, `npm run typecheck` y `npm run build` finalizan correctamente.
+- Pasar la implementación por el rol `validator`, confirmar que resuelve el hallazgo 2 sin convertir el mock en una falsa promesa de seguridad y presentar el resultado al usuario antes de crear cualquier commit.

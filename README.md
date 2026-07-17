@@ -32,9 +32,10 @@ npm run dev:api
 ```
 
 The command creates the ignored, mutable `mock-api/db.json` from the versioned
-demo seed when the database does not exist. It preserves an existing database,
-including local changes. To discard those changes and restore the canonical
-4 users, 40 posts, and 200 comments, run:
+demo seed when the database does not exist. It preserves existing local data,
+but removes legacy `password` fields from persisted users before starting. To
+discard local changes and restore the canonical 4 users, 40 posts, and 200
+comments, run:
 
 ```sh
 npm run mock:reset
@@ -79,4 +80,15 @@ npm run test
   add real personal data, production credentials, or secrets to either file.
 - Demo sign-in accounts are `alice`, `bruno`, `carla`, and `diego`. Their
   passwords follow the visible `<name>123` pattern and are strictly fictitious.
+- `users` is a read-only resource: `GET /users` and `GET /users/:id` expose
+  public profiles only, while POST, PUT, PATCH, and DELETE return `405`. Sign-in
+  uses `POST /auth/login` with `{ "username": "...", "password": "..." }`
+  and returns the matching public profile without credentials.
+- The local server deliberately wraps internal APIs from the pinned
+  `json-server@1.0.0-beta.15`. Review `scripts/mock-api-server.ts` before
+  upgrading that package.
+- Authentication remains a development simulation: credentials are visible in
+  the repository, traffic is plain local HTTP, and there is no robust password
+  hashing, rate limiting, resource authorization, or server-side validation of
+  the simulated session token. It is not suitable for production.
 - The current frontend integration reads a preview of posts through shared HTTP utilities and normalized error handling.
