@@ -31,6 +31,15 @@ Start the mock API:
 npm run dev:api
 ```
 
+The command creates the ignored, mutable `mock-api/db.json` from the versioned
+demo seed when the database does not exist. It preserves an existing database,
+including local changes. To discard those changes and restore the canonical
+4 users, 40 posts, and 200 comments, run:
+
+```sh
+npm run mock:reset
+```
+
 In a separate terminal, start the Vue app:
 
 ```sh
@@ -65,5 +74,9 @@ npm run test
 
 ## Notes
 
-- The mock API serves `mock-api/db.json` on port `3001`.
+- The mock API serves the local `mock-api/db.json` on port `3001`.
+- The canonical seed is deterministic and lives in `mock-api/seed.ts`; do not
+  add real personal data, production credentials, or secrets to either file.
+- Demo sign-in accounts are `alice`, `bruno`, `carla`, and `diego`. Their
+  passwords follow the visible `<name>123` pattern and are strictly fictitious.
 - The current frontend integration reads a preview of posts through shared HTTP utilities and normalized error handling.
