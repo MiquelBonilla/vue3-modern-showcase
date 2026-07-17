@@ -10,8 +10,15 @@ function createExcerpt(body: string): string {
   return `${body.slice(0, 137).trimEnd()}...`
 }
 
-export async function createPostSummaries(posts: ApiPost[]): Promise<PostSummary[]> {
-  const usersDirectory = await resolveUsersDirectory(posts.map((post) => post.userId))
+export interface CreatePostSummariesOptions {
+  signal?: AbortSignal
+}
+
+export async function createPostSummaries(
+  posts: ApiPost[],
+  options: CreatePostSummariesOptions = {},
+): Promise<PostSummary[]> {
+  const usersDirectory = await resolveUsersDirectory(posts.map((post) => post.userId), options)
 
   return posts.map((post) => ({
     id: String(post.id),
