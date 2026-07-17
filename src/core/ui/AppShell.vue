@@ -12,16 +12,42 @@ import AuthenticatedHeader from './AuthenticatedHeader.vue'
 const route = useRoute()
 const router = useRouter()
 const session = ref<AuthSession | null>(null)
+let sessionExpirationTimeout: ReturnType<typeof setTimeout> | undefined
+let synchronizationPromise: Promise<void> | undefined
+let synchronizationRequested = false
 
 const showAuthenticatedHeader = computed(() => {
   return Boolean(route.meta.requiresAuth && session.value)
 })
 
-async function synchronizeSession() {
+function clearSessionExpirationTimeout() {
+  if (sessionExpirationTimeout === undefined) {
+    return
+  }
+
+  clearTimeout(sessionExpirationTimeout)
+  sessionExpirationTimeout = undefined
+}
+
+function scheduleSessionExpiration(recoveredSession: AuthSession) {
+  clearSessionExpirationTimeout()
+
+  const delay = Math.max(0, Date.parse(recoveredSession.expiresAt) - Date.now())
+  sessionExpirationTimeout = setTimeout(() => {
+    sessionExpirationTimeout = undefined
+    void synchronizeSession()
+  }, delay)
+}
+
+async function performSessionSynchronization() {
+  clearSessionExpirationTimeout()
+
   const recoveredSession = recoverAuthSession()
   session.value = recoveredSession
 
   if (recoveredSession) {
+    scheduleSessionExpiration(recoveredSession)
+
     if (route.meta.publicOnly) {
       await router.replace({ name: routeNames.home })
     }
@@ -34,7 +60,25 @@ async function synchronizeSession() {
   }
 }
 
+function synchronizeSession(): Promise<void> {
+  synchronizationRequested = true
+
+  if (!synchronizationPromise) {
+    synchronizationPromise = (async () => {
+      while (synchronizationRequested) {
+        synchronizationRequested = false
+        await performSessionSynchronization()
+      }
+    })().finally(() => {
+      synchronizationPromise = undefined
+    })
+  }
+
+  return synchronizationPromise
+}
+
 async function handleLogout() {
+  clearSessionExpirationTimeout()
   logout()
   session.value = null
   await router.replace({ name: routeNames.login })
@@ -42,6 +86,12 @@ async function handleLogout() {
 
 function handleStorageChange() {
   void synchronizeSession()
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    void synchronizeSession()
+  }
 }
 
 watch(
@@ -54,10 +104,13 @@ watch(
 
 onMounted(() => {
   window.addEventListener('storage', handleStorageChange)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onBeforeUnmount(() => {
+  clearSessionExpirationTimeout()
   window.removeEventListener('storage', handleStorageChange)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
