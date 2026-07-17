@@ -1,10 +1,10 @@
-Title: Anadir cabecera autenticada y cierre de sesion
+Title: Configurar pruebas unitarias del ciclo de sesion
 
 Status: DONE
 
 Plan:
-- Convertir `AppShell` en el contenedor de navegacion de la zona protegida, mostrando la cabecera solo en rutas autenticadas y manteniendo la pantalla de login libre de contenido privado.
-- Incorporar una identidad de producto enlazada al listado y un resumen accesible del usuario activo con avatar y nombre, reutilizando los datos de la sesion recuperada.
-- Anadir una accion visible de cierre de sesion que use `logout` y reemplace la ruta actual por login, sin permitir volver a contenido protegido mediante el historial.
-- Mantener sincronizados cabecera, ruta y sesion tras login, navegacion directa, expiracion detectada y logout, evitando duplicar estado global innecesario.
-- Ajustar la cabecera para movil y escritorio con navegacion por teclado y foco visible, y validar rutas publicas/protegidas, persistencia y cierre de sesion en el navegador junto con `npm run typecheck` y `npm run build`.
+- Incorporar Vitest como herramienta de pruebas compatible con Vite y TypeScript, con un comando `npm run test` que pueda ejecutarse de forma no interactiva.
+- Crear una suite junto a `manageAuthSession` que aisle API y almacenamiento, usando reloj y generadores deterministas para no depender de red, JSON Server ni datos reales del navegador.
+- Cubrir login correcto con normalizacion y persistencia, credenciales invalidas, recuperacion de sesiones validas, invalidacion de datos malformados o expirados, y limpieza mediante logout.
+- Mantener cada caso independiente restaurando mocks, tiempo y almacenamiento, y documentar unicamente el nuevo flujo de pruebas en README y las guias del repositorio afectadas por la incorporacion del framework.
+- Validar la suite con `npm run test`, y confirmar que la nueva configuracion conserva `npm run typecheck` y `npm run build`.
