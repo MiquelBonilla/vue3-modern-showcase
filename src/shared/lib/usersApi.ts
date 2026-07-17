@@ -1,5 +1,10 @@
 import { requestJson } from './http'
-import { expectApiArray, expectApiObject, expectIdentifierField, expectStringField } from './apiContract'
+import {
+  expectApiArray,
+  expectApiObject,
+  expectIdentifierField,
+  expectStringField,
+} from './apiContract'
 import type { UserProfile } from '../domain/userProfile'
 
 export interface ApiUserRecord {
@@ -33,10 +38,13 @@ function parseUser(value: unknown, path: string): ApiUserRecord {
   }
 }
 
-export async function fetchUsersCollection(options: ResolveUsersOptions = {}): Promise<ApiUserRecord[]> {
+export async function fetchUsersCollection(
+  options: ResolveUsersOptions = {},
+): Promise<ApiUserRecord[]> {
   const response = await requestJson('/users', { signal: options.signal })
-  return expectApiArray(response, 'users collection')
-    .map((user, index) => parseUser(user, `[${index}]`))
+  return expectApiArray(response, 'users collection').map((user, index) =>
+    parseUser(user, `[${index}]`),
+  )
 }
 
 export async function resolveUsersDirectory(

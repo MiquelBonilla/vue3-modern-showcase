@@ -3,18 +3,26 @@ import type { PostDetail } from '../../domain/post'
 import { usePostDetail } from './usePostDetail'
 
 const post: PostDetail = {
-  id: '2', title: 'Current', body: 'Body', author: null, tags: [], createdAt: '2026-01-01T00:00:00.000Z',
+  id: '2',
+  title: 'Current',
+  body: 'Body',
+  author: null,
+  tags: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
 }
 
 function deferred<T>() {
   let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => { resolve = done })
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
   return { promise, resolve }
 }
 
 describe('usePostDetail', () => {
   it('exposes load errors and supports a successful retry', async () => {
-    const load = vi.fn()
+    const load = vi
+      .fn()
       .mockRejectedValueOnce(new Error('Post unavailable'))
       .mockResolvedValueOnce(post)
     const detail = usePostDetail(load)
@@ -30,7 +38,8 @@ describe('usePostDetail', () => {
 
   it('ignores a response from an obsolete route', async () => {
     const first = deferred<PostDetail | null>()
-    const load = vi.fn()
+    const load = vi
+      .fn()
       .mockReturnValueOnce(first.promise)
       .mockResolvedValueOnce(post)
     const detail = usePostDetail(load)

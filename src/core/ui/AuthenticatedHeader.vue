@@ -27,14 +27,18 @@ defineEmits<{
             :alt="`${user.username}'s avatar`"
             width="40"
             height="40"
-          >
+          />
           <span>
             <span class="app-header__user-label">Signed in as</span>
             <strong>{{ user.username }}</strong>
           </span>
         </div>
 
-        <button class="app-header__logout" type="button" @click="$emit('logout')">
+        <button
+          class="app-header__logout"
+          type="button"
+          @click="$emit('logout')"
+        >
           Log out
         </button>
       </div>

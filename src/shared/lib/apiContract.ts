@@ -3,7 +3,9 @@ export type ApiObject = Record<string, unknown>
 export class ApiContractError extends Error {
   constructor(contract: string, path: string, expected: string) {
     const location = path ? ` at ${path}` : ''
-    super(`Invalid API response for ${contract}${location}: expected ${expected}.`)
+    super(
+      `Invalid API response for ${contract}${location}: expected ${expected}.`,
+    )
     this.name = 'ApiContractError'
   }
 }
@@ -12,7 +14,11 @@ function fail(contract: string, path: string, expected: string): never {
   throw new ApiContractError(contract, path, expected)
 }
 
-export function expectApiObject(value: unknown, contract: string, path = ''): ApiObject {
+export function expectApiObject(
+  value: unknown,
+  contract: string,
+  path = '',
+): ApiObject {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return fail(contract, path, 'object')
   }
@@ -20,7 +26,11 @@ export function expectApiObject(value: unknown, contract: string, path = ''): Ap
   return value as ApiObject
 }
 
-export function expectApiArray(value: unknown, contract: string, path = ''): unknown[] {
+export function expectApiArray(
+  value: unknown,
+  contract: string,
+  path = '',
+): unknown[] {
   if (!Array.isArray(value)) {
     return fail(contract, path, 'array')
   }
@@ -32,7 +42,12 @@ function fieldPath(path: string, field: string): string {
   return path ? `${path}.${field}` : field
 }
 
-export function expectStringField(object: ApiObject, field: string, contract: string, path = ''): string {
+export function expectStringField(
+  object: ApiObject,
+  field: string,
+  contract: string,
+  path = '',
+): string {
   const value = object[field]
 
   if (typeof value !== 'string') {
@@ -53,13 +68,22 @@ export function expectIdentifierField(
   const validNumber = typeof value === 'number' && Number.isSafeInteger(value)
 
   if (!validString && !validNumber) {
-    return fail(contract, fieldPath(path, field), 'non-empty string or safe integer')
+    return fail(
+      contract,
+      fieldPath(path, field),
+      'non-empty string or safe integer',
+    )
   }
 
   return value as string | number
 }
 
-export function expectStringArrayField(object: ApiObject, field: string, contract: string, path = ''): string[] {
+export function expectStringArrayField(
+  object: ApiObject,
+  field: string,
+  contract: string,
+  path = '',
+): string[] {
   const arrayPath = fieldPath(path, field)
   const values = expectApiArray(object[field], contract, arrayPath)
 
@@ -103,12 +127,18 @@ export function parseApiPage<T>(
   parseItem: (value: unknown, path: string) => T,
 ): ParsedApiPage<T> {
   const object = expectApiObject(value, contract)
-  const data = expectApiArray(object.data, contract, 'data')
-    .map((item, index) => parseItem(item, `data[${index}]`))
+  const data = expectApiArray(object.data, contract, 'data').map(
+    (item, index) => parseItem(item, `data[${index}]`),
+  )
 
   return {
     data,
-    items: expectOptionalPaginationInteger(object, 'items', data.length, contract),
+    items: expectOptionalPaginationInteger(
+      object,
+      'items',
+      data.length,
+      contract,
+    ),
     pages: expectOptionalPaginationInteger(object, 'pages', 1, contract),
   }
 }

@@ -12,15 +12,22 @@ describe('useInfiniteScrollTrigger', () => {
     const callbacks: IntersectionObserverCallback[] = []
     const disconnects: ReturnType<typeof vi.fn>[] = []
     const observes: ReturnType<typeof vi.fn>[] = []
-    const createObserver = vi.fn((nextCallback: IntersectionObserverCallback) => {
-      callbacks.push(nextCallback)
-      const disconnect = vi.fn()
-      const observe = vi.fn()
-      disconnects.push(disconnect)
-      observes.push(observe)
-      return { observe, disconnect } as unknown as IntersectionObserver
+    const createObserver = vi.fn(
+      (nextCallback: IntersectionObserverCallback) => {
+        callbacks.push(nextCallback)
+        const disconnect = vi.fn()
+        const observe = vi.fn()
+        disconnects.push(disconnect)
+        observes.push(observe)
+        return { observe, disconnect } as unknown as IntersectionObserver
+      },
+    )
+    const trigger = useInfiniteScrollTrigger({
+      target,
+      enabled,
+      onIntersect,
+      createObserver,
     })
-    const trigger = useInfiniteScrollTrigger({ target, enabled, onIntersect, createObserver })
     await nextTick()
     expect(observes[0]).toHaveBeenCalledWith(firstTarget)
 
@@ -29,12 +36,21 @@ describe('useInfiniteScrollTrigger', () => {
     expect(disconnects[0]).toHaveBeenCalledOnce()
     expect(observes[1]).toHaveBeenCalledWith(secondTarget)
 
-    callbacks[0]?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+    callbacks[0]?.(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    )
     expect(onIntersect).not.toHaveBeenCalled()
     expect(disconnects[1]).not.toHaveBeenCalled()
 
-    callbacks[1]?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
-    callbacks[1]?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+    callbacks[1]?.(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    )
+    callbacks[1]?.(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    )
     expect(onIntersect).toHaveBeenCalledTimes(1)
 
     enabled.value = false
@@ -42,7 +58,10 @@ describe('useInfiniteScrollTrigger', () => {
     enabled.value = true
     await nextTick()
     expect(createObserver).toHaveBeenCalledTimes(3)
-    callbacks[1]?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+    callbacks[1]?.(
+      [{ isIntersecting: true } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    )
     expect(onIntersect).toHaveBeenCalledTimes(1)
     expect(disconnects[2]).not.toHaveBeenCalled()
     trigger.disconnect()

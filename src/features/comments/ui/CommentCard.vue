@@ -44,7 +44,11 @@ function handleEditInput(event: Event) {
       <time :datetime="comment.createdAt">{{ formattedDate }}</time>
     </header>
 
-    <form v-if="isEditing" class="comment-card__edit-form" @submit.prevent="emit('saveEdit')">
+    <form
+      v-if="isEditing"
+      class="comment-card__edit-form"
+      @submit.prevent="emit('saveEdit')"
+    >
       <label class="comment-card__edit-field">
         <span>Edit comment</span>
         <textarea
@@ -140,7 +144,11 @@ function handleEditInput(event: Event) {
       </div>
     </div>
 
-    <div v-if="actionError" class="comment-card__feedback comment-card__feedback--error" role="alert">
+    <div
+      v-if="actionError"
+      class="comment-card__feedback comment-card__feedback--error"
+      role="alert"
+    >
       <p>{{ actionError }}</p>
       <RouterLink
         v-if="sessionExpired"

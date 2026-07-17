@@ -33,7 +33,9 @@ export interface CreateCommentPayload {
   createdAt: string
 }
 
-function buildCommentsCollectionQuery(params: CommentsCollectionParams): string {
+function buildCommentsCollectionQuery(
+  params: CommentsCollectionParams,
+): string {
   const searchParams = new URLSearchParams({
     postId: params.postId,
     _sort: 'createdAt',
@@ -44,7 +46,11 @@ function buildCommentsCollectionQuery(params: CommentsCollectionParams): string 
   return `/comments?${searchParams.toString()}`
 }
 
-function parseComment(value: unknown, path = '', contract = 'comment'): ApiComment {
+function parseComment(
+  value: unknown,
+  path = '',
+  contract = 'comment',
+): ApiComment {
   const object = expectApiObject(value, contract, path)
 
   return {
@@ -56,8 +62,12 @@ function parseComment(value: unknown, path = '', contract = 'comment'): ApiComme
   }
 }
 
-function normalizeCollectionResponse(response: unknown): CommentsCollectionResponse {
-  const page = parseApiPage(response, 'comments page', (item, path) => parseComment(item, path, 'comments page'))
+function normalizeCollectionResponse(
+  response: unknown,
+): CommentsCollectionResponse {
+  const page = parseApiPage(response, 'comments page', (item, path) =>
+    parseComment(item, path, 'comments page'),
+  )
   return {
     items: page.data,
     totalItems: page.items,
@@ -65,12 +75,16 @@ function normalizeCollectionResponse(response: unknown): CommentsCollectionRespo
   }
 }
 
-export async function fetchCommentsByPostId(params: CommentsCollectionParams): Promise<CommentsCollectionResponse> {
+export async function fetchCommentsByPostId(
+  params: CommentsCollectionParams,
+): Promise<CommentsCollectionResponse> {
   const response = await requestJson(buildCommentsCollectionQuery(params))
   return normalizeCollectionResponse(response)
 }
 
-export async function createComment(payload: CreateCommentPayload): Promise<ApiComment> {
+export async function createComment(
+  payload: CreateCommentPayload,
+): Promise<ApiComment> {
   const response = await requestJson('/comments', {
     method: 'POST',
     headers: {
@@ -81,21 +95,30 @@ export async function createComment(payload: CreateCommentPayload): Promise<ApiC
   return parseComment(response)
 }
 
-export async function updateComment(commentId: string, body: string): Promise<ApiComment> {
-  const response = await requestJson(`/comments/${encodeURIComponent(commentId)}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
+export async function updateComment(
+  commentId: string,
+  body: string,
+): Promise<ApiComment> {
+  const response = await requestJson(
+    `/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ body }),
     },
-    body: JSON.stringify({ body }),
-  })
+  )
   return parseComment(response)
 }
 
 export async function deleteComment(commentId: string): Promise<void> {
-  const response = await requestJson(`/comments/${encodeURIComponent(commentId)}`, {
-    method: 'DELETE',
-  })
+  const response = await requestJson(
+    `/comments/${encodeURIComponent(commentId)}`,
+    {
+      method: 'DELETE',
+    },
+  )
 
   if (response !== null) {
     parseComment(response, '', 'deleted comment')

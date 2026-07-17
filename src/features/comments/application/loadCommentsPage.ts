@@ -1,8 +1,14 @@
-import type { CommentRecord, CommentsPage, CommentsQuery } from '../domain/comment'
+import type {
+  CommentRecord,
+  CommentsPage,
+  CommentsQuery,
+} from '../domain/comment'
 import { fetchCommentsByPostId } from '../infrastructure/commentsApi'
 import { resolveUsersDirectory } from '../../../shared/lib/usersApi'
 
-export async function loadCommentsPage(query: CommentsQuery): Promise<CommentsPage> {
+export async function loadCommentsPage(
+  query: CommentsQuery,
+): Promise<CommentsPage> {
   const page = query.page ?? 1
   const perPage = query.perPage ?? 20
   const response = await fetchCommentsByPostId({
@@ -11,7 +17,9 @@ export async function loadCommentsPage(query: CommentsQuery): Promise<CommentsPa
     perPage,
   })
 
-  const usersDirectory = await resolveUsersDirectory(response.items.map((comment) => comment.userId))
+  const usersDirectory = await resolveUsersDirectory(
+    response.items.map((comment) => comment.userId),
+  )
 
   const items: CommentRecord[] = response.items.map((comment) => ({
     id: String(comment.id),

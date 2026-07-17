@@ -1,4 +1,9 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -6,7 +11,12 @@ import { parseArgs } from 'node:util'
 import { Low } from 'lowdb'
 import { JSONFile } from 'lowdb/node'
 
-import { demoCredentials, type DemoCredential, type MockDatabase, type MockUser } from '../mock-api/seed.ts'
+import {
+  demoCredentials,
+  type DemoCredential,
+  type MockDatabase,
+  type MockUser,
+} from '../mock-api/seed.ts'
 import { prepareMockDatabase } from './mock-api.ts'
 
 // json-server 1.0.0-beta.15 only exposes its CLI publicly. These imports mirror
@@ -26,7 +36,11 @@ interface JsonServerApp {
   attach: (request: IncomingMessage, response: ServerResponse) => void
 }
 
-function sendJson(response: ServerResponse, status: number, body: object): void {
+function sendJson(
+  response: ServerResponse,
+  status: number,
+  body: object,
+): void {
   response.statusCode = status
   response.setHeader('Access-Control-Allow-Origin', '*')
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -42,7 +56,9 @@ function isLoginBody(value: unknown): value is LoginBody {
   return typeof body.username === 'string' && typeof body.password === 'string'
 }
 
-async function readLoginBody(request: IncomingMessage): Promise<LoginBody | null> {
+async function readLoginBody(
+  request: IncomingMessage,
+): Promise<LoginBody | null> {
   const chunks: Buffer[] = []
   let receivedBytes = 0
 
@@ -60,8 +76,7 @@ async function readLoginBody(request: IncomingMessage): Promise<LoginBody | null
   try {
     const body: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     return isLoginBody(body) ? body : null
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -75,9 +90,14 @@ function toPublicUser(user: MockUser): MockUser {
   }
 }
 
-function isUsersMutation(method: string | undefined, pathname: string): boolean {
-  return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method ?? '')
-    && /^\/users(?:\/[^/]+)?\/?$/.test(pathname)
+function isUsersMutation(
+  method: string | undefined,
+  pathname: string,
+): boolean {
+  return (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method ?? '') &&
+    /^\/users(?:\/[^/]+)?\/?$/.test(pathname)
+  )
 }
 
 function rejectUsersMutation(response: ServerResponse): void {
@@ -94,16 +114,21 @@ async function handleLogin(
   const body = await readLoginBody(request)
 
   if (!body) {
-    sendJson(response, 400, { error: 'A valid username and password are required.' })
+    sendJson(response, 400, {
+      error: 'A valid username and password are required.',
+    })
     return
   }
 
   const username = body.username.trim()
-  const credential = credentials.find((candidate) =>
-    candidate.username === username && candidate.password === body.password,
+  const credential = credentials.find(
+    (candidate) =>
+      candidate.username === username && candidate.password === body.password,
   )
   const user = credential
-    ? database.data.users.find((candidate) => String(candidate.id) === credential.userId)
+    ? database.data.users.find(
+        (candidate) => String(candidate.id) === credential.userId,
+      )
     : undefined
 
   if (!user) {
@@ -122,7 +147,11 @@ export async function createMockApiServer(
 
   const adapter = new JSONFile<MockDatabase>(databasePath)
   const observer = new Observer(new NormalizedAdapter(adapter))
-  const database = new Low<MockDatabase>(observer, { users: [], posts: [], comments: [] })
+  const database = new Low<MockDatabase>(observer, {
+    users: [],
+    posts: [],
+    comments: [],
+  })
   await database.read()
 
   const jsonServerApp = createApp(database, { logger: false }) as JsonServerApp
@@ -133,7 +162,9 @@ export async function createMockApiServer(
     if (request.method === 'POST' && pathname === '/auth/login') {
       void handleLogin(request, response, database, credentials).catch(() => {
         if (!response.headersSent) {
-          sendJson(response, 500, { error: 'The mock server returned an unexpected error.' })
+          sendJson(response, 500, {
+            error: 'The mock server returned an unexpected error.',
+          })
         }
       })
       return
@@ -168,6 +199,14 @@ async function run(): Promise<void> {
     console.log(`Mock API running at http://${values.host}:${port}`)
     console.log(`Database: ${databasePath}`)
   })
+
+  const closeServer = () => {
+    server.close(() => process.exit(0))
+    server.closeAllConnections()
+  }
+
+  process.once('SIGINT', closeServer)
+  process.once('SIGTERM', closeServer)
 }
 
 const isDirectExecution = process.argv[1]

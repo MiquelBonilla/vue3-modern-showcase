@@ -57,7 +57,8 @@ export function useCommentComposer(options: CommentComposerOptions) {
     if (!session) {
       options.activeUserId.value = ''
       isSessionExpired.value = true
-      submissionError.value = 'Your session has expired. Sign in again to publish.'
+      submissionError.value =
+        'Your session has expired. Sign in again to publish.'
       return
     }
 
@@ -77,23 +78,30 @@ export function useCommentComposer(options: CommentComposerOptions) {
         body: normalizedBody,
       })
 
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value) {
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value
+      ) {
         return
       }
 
       body.value = ''
       successMessage.value = 'Comment published.'
       options.onCreated(createdComment)
-    }
-    catch (error) {
-      if (currentMutationId !== mutationId || requestedPostId !== options.postId.value) {
+    } catch (error) {
+      if (
+        currentMutationId !== mutationId ||
+        requestedPostId !== options.postId.value
+      ) {
         return
       }
 
       submissionError.value = getErrorMessage(error)
-    }
-    finally {
-      if (currentMutationId === mutationId && requestedPostId === options.postId.value) {
+    } finally {
+      if (
+        currentMutationId === mutationId &&
+        requestedPostId === options.postId.value
+      ) {
         isSubmitting.value = false
       }
     }

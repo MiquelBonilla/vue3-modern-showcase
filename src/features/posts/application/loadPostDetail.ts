@@ -2,7 +2,9 @@ import type { PostDetail } from '../domain/post'
 import { fetchPostById } from '../infrastructure/postsApi'
 import { resolveUsersDirectory } from '../../../shared/lib/usersApi'
 
-export async function loadPostDetail(postId: string): Promise<PostDetail | null> {
+export async function loadPostDetail(
+  postId: string,
+): Promise<PostDetail | null> {
   const post = await fetchPostById(postId)
 
   if (!post) {

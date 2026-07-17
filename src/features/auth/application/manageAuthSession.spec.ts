@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession } from '../domain/authSession'
 import { fetchUserByCredentials } from '../infrastructure/authApi'
-import { clearAuthSession, loadAuthSession, saveAuthSession } from '../infrastructure/authStorage'
+import {
+  clearAuthSession,
+  loadAuthSession,
+  saveAuthSession,
+} from '../infrastructure/authStorage'
 import {
   InvalidCredentialsError,
   invalidateAuthSession,
@@ -23,7 +27,9 @@ vi.mock('../infrastructure/authStorage', () => ({
 const FIXED_NOW = new Date('2026-07-13T10:00:00.000Z')
 const SESSION_DURATION_IN_MS = 8 * 60 * 60 * 1000
 
-function createStoredSession(overrides: Partial<AuthSession> = {}): AuthSession {
+function createStoredSession(
+  overrides: Partial<AuthSession> = {},
+): AuthSession {
   return {
     token: 'stored-token',
     user: {
@@ -45,7 +51,10 @@ describe('manageAuthSession', () => {
     vi.stubGlobal('crypto', {
       randomUUID: vi.fn(() => 'fixed-uuid'),
     })
-    vi.stubGlobal('btoa', vi.fn(() => 'encoded-token'))
+    vi.stubGlobal(
+      'btoa',
+      vi.fn(() => 'encoded-token'),
+    )
   })
 
   afterEach(() => {
@@ -76,7 +85,9 @@ describe('manageAuthSession', () => {
         avatar: '/carla.svg',
       },
       issuedAt: FIXED_NOW.toISOString(),
-      expiresAt: new Date(FIXED_NOW.getTime() + SESSION_DURATION_IN_MS).toISOString(),
+      expiresAt: new Date(
+        FIXED_NOW.getTime() + SESSION_DURATION_IN_MS,
+      ).toISOString(),
     })
     expect(btoa).toHaveBeenCalledWith(`7:${FIXED_NOW.getTime()}:fixed-uuid`)
     expect(saveAuthSession).toHaveBeenCalledWith(session)
@@ -86,10 +97,12 @@ describe('manageAuthSession', () => {
   it('clears storage and rejects invalid credentials', async () => {
     vi.mocked(fetchUserByCredentials).mockResolvedValue(null)
 
-    await expect(loginWithCredentials({
-      username: 'missing',
-      password: 'invalid',
-    })).rejects.toBeInstanceOf(InvalidCredentialsError)
+    await expect(
+      loginWithCredentials({
+        username: 'missing',
+        password: 'invalid',
+      }),
+    ).rejects.toBeInstanceOf(InvalidCredentialsError)
 
     expect(clearAuthSession).toHaveBeenCalledOnce()
     expect(saveAuthSession).not.toHaveBeenCalled()
@@ -118,9 +131,11 @@ describe('manageAuthSession', () => {
   })
 
   it('clears an expired stored session', () => {
-    vi.mocked(loadAuthSession).mockReturnValue(createStoredSession({
-      expiresAt: new Date(FIXED_NOW.getTime() - 1).toISOString(),
-    }))
+    vi.mocked(loadAuthSession).mockReturnValue(
+      createStoredSession({
+        expiresAt: new Date(FIXED_NOW.getTime() - 1).toISOString(),
+      }),
+    )
 
     expect(recoverAuthSession()).toBeNull()
     expect(clearAuthSession).toHaveBeenCalledOnce()

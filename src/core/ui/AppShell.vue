@@ -2,7 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import type { AuthSession } from '../../features/auth/domain/authSession'
-import { logout, recoverAuthSession } from '../../features/auth/application/manageAuthSession'
+import {
+  logout,
+  recoverAuthSession,
+} from '../../features/auth/application/manageAuthSession'
 import { routeNames } from '../../features/router/domain/routeNames'
 import AuthenticatedHeader from './AuthenticatedHeader.vue'
 
@@ -41,9 +44,13 @@ function handleStorageChange() {
   void synchronizeSession()
 }
 
-watch(() => route.fullPath, () => {
-  void synchronizeSession()
-}, { immediate: true })
+watch(
+  () => route.fullPath,
+  () => {
+    void synchronizeSession()
+  },
+  { immediate: true },
+)
 
 onMounted(() => {
   window.addEventListener('storage', handleStorageChange)

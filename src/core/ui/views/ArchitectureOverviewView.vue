@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { architectureLayers, featureModules, rootModules, sharedAreas } from '../../config/architecture'
+import {
+  architectureLayers,
+  featureModules,
+  rootModules,
+  sharedAreas,
+} from '../../config/architecture'
 import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.vue'
 </script>
 
@@ -7,20 +12,29 @@ import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.v
   <main class="architecture-overview">
     <section class="architecture-overview__hero">
       <p class="architecture-overview__eyebrow">Task 1</p>
-      <h1 class="architecture-overview__title">Base scaffold: core, features and shared</h1>
+      <h1 class="architecture-overview__title">
+        Base scaffold: core, features and shared
+      </h1>
       <p class="architecture-overview__lead">
-        The Vue starter has been replaced by a root structure that separates bootstrap concerns,
-        feature modules and shared reusable pieces from the beginning.
+        The Vue starter has been replaced by a root structure that separates
+        bootstrap concerns, feature modules and shared reusable pieces from the
+        beginning.
       </p>
     </section>
 
     <section class="architecture-overview__panel">
       <div class="architecture-overview__section-header">
         <h2>Root scaffold</h2>
-        <p>Every top-level area has a distinct responsibility and avoids leaking feature logic.</p>
+        <p>
+          Every top-level area has a distinct responsibility and avoids leaking
+          feature logic.
+        </p>
       </div>
 
-      <ul class="architecture-overview__root-list" aria-label="Root scaffold areas">
+      <ul
+        class="architecture-overview__root-list"
+        aria-label="Root scaffold areas"
+      >
         <li
           v-for="module in rootModules"
           :key="module.id"
@@ -36,8 +50,8 @@ import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.v
       <div class="architecture-overview__section-header">
         <h2>Layer contract for features</h2>
         <p>
-          Each feature under `src/features` keeps the same internal shape to isolate domain,
-          application flow, infrastructure and UI.
+          Each feature under `src/features` keeps the same internal shape to
+          isolate domain, application flow, infrastructure and UI.
         </p>
       </div>
 
@@ -56,7 +70,10 @@ import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.v
     <section class="architecture-overview__modules">
       <div class="architecture-overview__section-header">
         <h2>Feature modules</h2>
-        <p>`auth`, `posts`, `comments` and `router` now live under the `features` root.</p>
+        <p>
+          `auth`, `posts`, `comments` and `router` now live under the `features`
+          root.
+        </p>
       </div>
 
       <div class="architecture-overview__module-grid">
@@ -72,8 +89,8 @@ import FeatureModuleCard from '../../../shared/ui/components/FeatureModuleCard.v
       <div class="architecture-overview__section-header">
         <h2>Shared area</h2>
         <p>
-          Shared code stays limited to dumb UI and generic helpers that can be reused without
-          importing feature-specific rules.
+          Shared code stays limited to dumb UI and generic helpers that can be
+          reused without importing feature-specific rules.
         </p>
       </div>
 

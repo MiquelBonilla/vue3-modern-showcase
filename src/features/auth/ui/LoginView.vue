@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { InvalidCredentialsError, loginWithCredentials } from '../application/manageAuthSession'
+import {
+  InvalidCredentialsError,
+  loginWithCredentials,
+} from '../application/manageAuthSession'
 import { getErrorMessage } from '../../../shared/lib/http'
 import { routeNames } from '../../router/domain/routeNames'
 
@@ -27,16 +30,13 @@ async function handleSubmit() {
     })
 
     await router.push({ name: routeNames.home })
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     if (error instanceof InvalidCredentialsError) {
       errorMessage.value = error.message
-    }
-    else {
+    } else {
       errorMessage.value = getErrorMessage(error)
     }
-  }
-  finally {
+  } finally {
     isSubmitting.value = false
   }
 }
@@ -57,7 +57,7 @@ async function handleSubmit() {
             placeholder="alice"
             required
             :disabled="isSubmitting"
-          >
+          />
         </label>
 
         <label class="login-view__field">
@@ -71,14 +71,22 @@ async function handleSubmit() {
             placeholder="alice123"
             required
             :disabled="isSubmitting"
-          >
+          />
         </label>
 
-        <p v-if="errorMessage" class="login-view__feedback login-view__feedback--error" role="alert">
+        <p
+          v-if="errorMessage"
+          class="login-view__feedback login-view__feedback--error"
+          role="alert"
+        >
           {{ errorMessage }}
         </p>
 
-        <button class="login-view__submit" type="submit" :disabled="isSubmitting">
+        <button
+          class="login-view__submit"
+          type="submit"
+          :disabled="isSubmitting"
+        >
           {{ isSubmitting ? 'Signing in...' : 'Sign in' }}
         </button>
       </form>
@@ -101,7 +109,11 @@ async function handleSubmit() {
   gap: var(--space-5);
   padding: clamp(1.75rem, 4vw, 3rem);
   background:
-    linear-gradient(180deg, rgba(255, 248, 238, 0.96), rgba(250, 242, 231, 0.9)),
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.96),
+      rgba(250, 242, 231, 0.9)
+    ),
     var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: clamp(1.5rem, 3vw, 2rem);
@@ -112,9 +124,21 @@ async function handleSubmit() {
 
 .login-view__panel--form {
   background:
-    radial-gradient(circle at top right, rgba(47, 108, 99, 0.18), transparent 32%),
-    radial-gradient(circle at bottom left, rgba(177, 77, 47, 0.08), transparent 28%),
-    linear-gradient(180deg, rgba(255, 248, 238, 0.96), rgba(250, 242, 231, 0.9)),
+    radial-gradient(
+      circle at top right,
+      rgba(47, 108, 99, 0.18),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at bottom left,
+      rgba(177, 77, 47, 0.08),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 248, 238, 0.96),
+      rgba(250, 242, 231, 0.9)
+    ),
     var(--color-surface);
 }
 

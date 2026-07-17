@@ -27,7 +27,9 @@ describe('createPostSummaries', () => {
 
     await createPostSummaries([post], { signal: controller.signal })
 
-    expect(resolveUsersDirectory).toHaveBeenCalledWith([3], { signal: controller.signal })
+    expect(resolveUsersDirectory).toHaveBeenCalledWith([3], {
+      signal: controller.signal,
+    })
   })
 
   it('keeps the existing caller contract when options are omitted', async () => {

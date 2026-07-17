@@ -17,9 +17,9 @@ async function createTemporaryDatabasePath(): Promise<string> {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true }),
-    ),
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
   )
 })
 
@@ -27,12 +27,18 @@ describe('prepareMockDatabase', () => {
   it('creates a missing database from the canonical seed', async () => {
     const databasePath = await createTemporaryDatabasePath()
 
-    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe('created')
+    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe(
+      'created',
+    )
 
     const database = JSON.parse(await readFile(databasePath, 'utf8'))
     expect(database).toEqual(mockDatabaseSeed)
     expect(database.users).toHaveLength(4)
-    expect(database.users.every((user: Record<string, unknown>) => !('password' in user))).toBe(true)
+    expect(
+      database.users.every(
+        (user: Record<string, unknown>) => !('password' in user),
+      ),
+    ).toBe(true)
     expect(database.posts).toHaveLength(40)
     expect(database.comments).toHaveLength(200)
   })
@@ -43,7 +49,9 @@ describe('prepareMockDatabase', () => {
     const localState = '{"localMutation":true}\n'
     await writeFile(databasePath, localState, 'utf8')
 
-    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe('preserved')
+    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe(
+      'preserved',
+    )
     await expect(readFile(databasePath, 'utf8')).resolves.toBe(localState)
   })
 
@@ -52,7 +60,9 @@ describe('prepareMockDatabase', () => {
     await prepareMockDatabase('prepare', databasePath)
     await writeFile(databasePath, '{"localMutation":true}\n', 'utf8')
 
-    await expect(prepareMockDatabase('reset', databasePath)).resolves.toBe('reset')
+    await expect(prepareMockDatabase('reset', databasePath)).resolves.toBe(
+      'reset',
+    )
 
     const database = JSON.parse(await readFile(databasePath, 'utf8'))
     expect(database).toEqual(mockDatabaseSeed)
@@ -61,14 +71,23 @@ describe('prepareMockDatabase', () => {
   it('removes legacy passwords while preserving the remaining local database', async () => {
     const databasePath = await createTemporaryDatabasePath()
     const legacyDatabase = {
-      users: [{ id: '1', name: 'alice', password: 'alice123', email: 'changed@example.com' }],
+      users: [
+        {
+          id: '1',
+          name: 'alice',
+          password: 'alice123',
+          email: 'changed@example.com',
+        },
+      ],
       posts: [{ id: 'local-post' }],
       comments: [],
     }
     await prepareMockDatabase('prepare', databasePath)
     await writeFile(databasePath, JSON.stringify(legacyDatabase), 'utf8')
 
-    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe('sanitized')
+    await expect(prepareMockDatabase('prepare', databasePath)).resolves.toBe(
+      'sanitized',
+    )
 
     const database = JSON.parse(await readFile(databasePath, 'utf8'))
     expect(database).toEqual({

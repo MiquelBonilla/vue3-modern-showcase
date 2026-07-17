@@ -9,7 +9,8 @@ import {
 } from './postsApi'
 
 vi.mock('../../../shared/lib/http', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../../shared/lib/http')>()
+  const original =
+    await importOriginal<typeof import('../../../shared/lib/http')>()
   return { ...original, requestJson: vi.fn() }
 })
 
@@ -27,16 +28,29 @@ describe('postsApi', () => {
 
   it('sanitizes post pages, applies metadata fallbacks and passes the abort signal', async () => {
     const controller = new AbortController()
-    vi.mocked(requestJson).mockResolvedValue({ data: [{ ...post, extra: true }], ignored: true })
-
-    await expect(searchPostsPage('vue', 1, 6, { signal: controller.signal })).resolves.toEqual({
-      items: [post], totalItems: 1, totalPages: 1,
+    vi.mocked(requestJson).mockResolvedValue({
+      data: [{ ...post, extra: true }],
+      ignored: true,
     })
-    expect(requestJson).toHaveBeenCalledWith(expect.stringContaining('/posts?'), { signal: controller.signal })
+
+    await expect(
+      searchPostsPage('vue', 1, 6, { signal: controller.signal }),
+    ).resolves.toEqual({
+      items: [post],
+      totalItems: 1,
+      totalPages: 1,
+    })
+    expect(requestJson).toHaveBeenCalledWith(
+      expect.stringContaining('/posts?'),
+      { signal: controller.signal },
+    )
   })
 
   it('validates every element before returning a plain collection', async () => {
-    vi.mocked(requestJson).mockResolvedValue([post, { ...post, id: 2, tags: ['vue', 3] }])
+    vi.mocked(requestJson).mockResolvedValue([
+      post,
+      { ...post, id: 2, tags: ['vue', 3] },
+    ])
     await expect(fetchAllPosts()).rejects.toEqual(
       new ApiContractError('posts collection', '[1].tags[1]', 'string'),
     )
@@ -51,14 +65,21 @@ describe('postsApi', () => {
     [{ data: [], pages: -1 }, 'pages', 'non-negative integer'],
   ])('rejects malformed post pages', async (payload, path, expected) => {
     vi.mocked(requestJson).mockResolvedValue(payload)
-    await expect(fetchPostsCollection()).rejects.toEqual(new ApiContractError('posts page', path, expected))
+    await expect(fetchPostsCollection()).rejects.toEqual(
+      new ApiContractError('posts page', path, expected),
+    )
   })
 
   it('sanitizes a post detail and preserves 404 semantics', async () => {
-    vi.mocked(requestJson).mockResolvedValueOnce({ ...post, password: 'unexpected' })
+    vi.mocked(requestJson).mockResolvedValueOnce({
+      ...post,
+      password: 'unexpected',
+    })
     await expect(fetchPostById('1')).resolves.toEqual(post)
 
-    vi.mocked(requestJson).mockRejectedValueOnce(new HttpError('Not found', { status: 404 }))
+    vi.mocked(requestJson).mockRejectedValueOnce(
+      new HttpError('Not found', { status: 404 }),
+    )
     await expect(fetchPostById('missing')).resolves.toBeNull()
   })
 

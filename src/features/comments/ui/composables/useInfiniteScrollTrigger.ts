@@ -1,6 +1,8 @@
 import { onBeforeUnmount, watch, type Ref } from 'vue'
 
-type ObserverFactory = (callback: IntersectionObserverCallback) => IntersectionObserver
+type ObserverFactory = (
+  callback: IntersectionObserverCallback,
+) => IntersectionObserver
 
 interface InfiniteScrollTriggerOptions {
   target: Ref<Element | null>
@@ -9,14 +11,17 @@ interface InfiniteScrollTriggerOptions {
   createObserver?: ObserverFactory
 }
 
-export function useInfiniteScrollTrigger(options: InfiniteScrollTriggerOptions) {
+export function useInfiniteScrollTrigger(
+  options: InfiniteScrollTriggerOptions,
+) {
   let observer: IntersectionObserver | null = null
   let generation = 0
-  const createObserver = options.createObserver ?? (
-    typeof IntersectionObserver === 'undefined'
+  const createObserver =
+    options.createObserver ??
+    (typeof IntersectionObserver === 'undefined'
       ? null
-      : (callback: IntersectionObserverCallback) => new IntersectionObserver(callback, { rootMargin: '160px 0px' })
-  )
+      : (callback: IntersectionObserverCallback) =>
+          new IntersectionObserver(callback, { rootMargin: '160px 0px' }))
 
   function disconnect() {
     generation += 1
@@ -27,16 +32,18 @@ export function useInfiniteScrollTrigger(options: InfiniteScrollTriggerOptions) 
 
   function connect() {
     disconnect()
-    if (!createObserver || !options.enabled.value || !options.target.value) return
+    if (!createObserver || !options.enabled.value || !options.target.value)
+      return
     const currentGeneration = generation
     let currentObserver: IntersectionObserver | null = null
     currentObserver = createObserver((entries) => {
       if (
-        currentGeneration !== generation
-        || observer !== currentObserver
-        || !options.enabled.value
-        || !entries.some((entry) => entry.isIntersecting)
-      ) return
+        currentGeneration !== generation ||
+        observer !== currentObserver ||
+        !options.enabled.value ||
+        !entries.some((entry) => entry.isIntersecting)
+      )
+        return
       disconnect()
       options.onIntersect()
     })
@@ -44,7 +51,10 @@ export function useInfiniteScrollTrigger(options: InfiniteScrollTriggerOptions) 
     currentObserver.observe(options.target.value)
   }
 
-  watch([options.target, options.enabled], connect, { immediate: true, flush: 'post' })
+  watch([options.target, options.enabled], connect, {
+    immediate: true,
+    flush: 'post',
+  })
   onBeforeUnmount(disconnect)
 
   return { disconnect }
