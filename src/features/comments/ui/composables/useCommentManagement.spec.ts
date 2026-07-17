@@ -64,6 +64,45 @@ describe('useCommentManagement', () => {
     expect(management.pendingDeleteCommentId.value).toBeNull()
   })
 
+  it.each([
+    ['another user', () => ({ ...session, user: { ...session.user, id: '8' } }), 'You can only manage your own comments.'],
+    ['an expired session', () => null, 'Your session has expired. Sign in again to continue.'],
+  ])('does not delete when session recovery resolves %s', async (_case, recoverSession, message) => {
+    const deleteComment = vi.fn()
+    const { management, onDeleted } = setup({ deleteComment, recoverSession })
+
+    await management.confirmDeletion(comment)
+
+    expect(deleteComment).not.toHaveBeenCalled()
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(management.actionErrors.value[comment.id]).toBe(message)
+  })
+
+  it('preserves the comment and editing state when update fails', async () => {
+    const updateComment = vi.fn().mockRejectedValue(new Error('Update unavailable'))
+    const { management, onUpdated } = setup({ updateComment })
+    management.editingCommentId.value = comment.id
+    management.editBody.value = 'Changed'
+
+    await management.saveEdit(comment)
+
+    expect(onUpdated).not.toHaveBeenCalled()
+    expect(management.editingCommentId.value).toBe(comment.id)
+    expect(management.actionErrors.value[comment.id]).toBe('Update unavailable')
+  })
+
+  it('preserves the pending comment when deletion fails', async () => {
+    const deleteComment = vi.fn().mockRejectedValue(new Error('Delete unavailable'))
+    const { management, onDeleted } = setup({ deleteComment })
+    management.pendingDeleteCommentId.value = comment.id
+
+    await management.confirmDeletion(comment)
+
+    expect(onDeleted).not.toHaveBeenCalled()
+    expect(management.pendingDeleteCommentId.value).toBe(comment.id)
+    expect(management.actionErrors.value[comment.id]).toBe('Delete unavailable')
+  })
+
   it('ignores an update result after management is reset', async () => {
     let finishUpdate!: (value: CommentRecord) => void
     const update = new Promise<CommentRecord>((resolve) => { finishUpdate = resolve })

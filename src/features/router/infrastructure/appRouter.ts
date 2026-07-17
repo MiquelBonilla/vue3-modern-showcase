@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
+import type { RouterHistory, RouteRecordRaw } from 'vue-router'
 import { recoverAuthSession } from '../../auth/application/manageAuthSession'
 import { routeNames } from '../domain/routeNames'
 import LoginView from '../../auth/ui/LoginView.vue'
@@ -48,25 +48,28 @@ const routes: RouteRecordRaw[] = [
   },
 ]
 
-export const appRouter = createRouter({
-  history: createWebHistory(),
-  routes,
-})
+export function createAppRouter(history: RouterHistory) {
+  const router = createRouter({ history, routes })
 
-appRouter.beforeEach((to) => {
-  const session = recoverAuthSession()
+  router.beforeEach((to) => {
+    const session = recoverAuthSession()
 
-  if (to.meta.requiresAuth && !session) {
-    return {
-      name: routeNames.login,
+    if (to.meta.requiresAuth && !session) {
+      return {
+        name: routeNames.login,
+      }
     }
-  }
 
-  if (to.meta.publicOnly && session) {
-    return {
-      name: routeNames.home,
+    if (to.meta.publicOnly && session) {
+      return {
+        name: routeNames.home,
+      }
     }
-  }
 
-  return true
-})
+    return true
+  })
+
+  return router
+}
+
+export const appRouter = createAppRouter(createWebHistory())

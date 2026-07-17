@@ -79,6 +79,9 @@ Run the colocated TypeScript unit tests once with Vitest:
 npm run test
 ```
 
+Component and route integration specs opt into `happy-dom` per test file. The
+default Vitest environment remains Node for application and API unit tests.
+
 ## Notes
 
 - The mock API serves the local `mock-api/db.json` on port `3001`.
