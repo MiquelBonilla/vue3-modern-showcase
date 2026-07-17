@@ -17,11 +17,6 @@ export interface ApiPost {
   createdAt: string
 }
 
-export interface PostsCollectionParams {
-  page?: number
-  perPage?: number
-}
-
 export interface PostsCollectionResponse {
   items: ApiPost[]
   totalItems: number
@@ -30,16 +25,6 @@ export interface PostsCollectionResponse {
 
 export interface SearchPostsPageOptions {
   signal?: AbortSignal
-}
-
-function buildPostsCollectionQuery(params: PostsCollectionParams = {}): string {
-  const searchParams = new URLSearchParams({
-    _sort: '-createdAt',
-    _page: String(params.page ?? 1),
-    _per_page: String(params.perPage ?? 10),
-  })
-
-  return `/posts?${searchParams.toString()}`
 }
 
 function parsePost(value: unknown, path = '', contract = 'post'): ApiPost {
@@ -66,13 +51,6 @@ function normalizeCollectionResponse(
     totalItems: page.items,
     totalPages: page.pages,
   }
-}
-
-export async function fetchPostsCollection(
-  params: PostsCollectionParams = {},
-): Promise<PostsCollectionResponse> {
-  const response = await requestJson(buildPostsCollectionQuery(params))
-  return normalizeCollectionResponse(response)
 }
 
 export async function fetchAllPosts(): Promise<ApiPost[]> {
@@ -103,10 +81,6 @@ export async function searchPostsPage(
     signal: options.signal,
   })
   return normalizeCollectionResponse(response)
-}
-
-export function fetchPostsPreview(): Promise<PostsCollectionResponse> {
-  return fetchPostsCollection({ page: 1, perPage: 6 })
 }
 
 export async function fetchPostById(postId: string): Promise<ApiPost | null> {
