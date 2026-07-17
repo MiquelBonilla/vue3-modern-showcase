@@ -139,4 +139,60 @@ describe('mock authentication API', () => {
     expect(readResponse.status).toBe(200)
     await expect(readResponse.json()).resolves.toMatchObject({ title: 'Created in contract test' })
   })
+
+  it('supports paginated full-text post search with json-server metadata', async () => {
+    const where = encodeURIComponent(JSON.stringify({
+      or: [{ title: { contains: 'Angular' } }, { body: { contains: 'Angular' } }],
+    }))
+    const response = await fetch(`${apiBaseUrl}/posts?_where=${where}&_page=1&_per_page=2`)
+    const page = await response.json() as {
+      first: number
+      items: number
+      data: Array<{ id: string, title: string, body: string }>
+    }
+
+    expect(response.status).toBe(200)
+    expect(page.first).toBe(1)
+    expect(page.items).toBeGreaterThan(0)
+    expect(page.data.length).toBeLessThanOrEqual(2)
+    expect(page.data.every((post) => `${post.title} ${post.body}`.toLowerCase().includes('angular'))).toBe(true)
+  })
+
+  it('filters and paginates comments by post relation', async () => {
+    const response = await fetch(`${apiBaseUrl}/comments?postId=1&_sort=-createdAt&_page=1&_per_page=2`)
+    const page = await response.json() as {
+      first: number
+      items: number
+      data: Array<{ postId: string }>
+    }
+
+    expect(response.status).toBe(200)
+    expect(page.first).toBe(1)
+    expect(page.items).toBeGreaterThan(0)
+    expect(page.data.length).toBeLessThanOrEqual(2)
+    expect(page.data.every((comment) => String(comment.postId) === '1')).toBe(true)
+  })
+
+  it('persists the complete create, patch and delete lifecycle for comments', async () => {
+    const createResponse = await fetch(`${apiBaseUrl}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postId: '1', userId: '1', body: 'Created comment', createdAt: '2026-01-01T00:00:00.000Z' }),
+    })
+    const created = await createResponse.json() as { id: string }
+    const patchResponse = await fetch(`${apiBaseUrl}/comments/${created.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'Updated comment' }),
+    })
+    const patched = await patchResponse.json() as { id: string, body: string }
+    const deleteResponse = await fetch(`${apiBaseUrl}/comments/${created.id}`, { method: 'DELETE' })
+    const readAfterDelete = await fetch(`${apiBaseUrl}/comments/${created.id}`)
+
+    expect(createResponse.status).toBe(201)
+    expect(patchResponse.status).toBe(200)
+    expect(patched).toMatchObject({ id: created.id, body: 'Updated comment' })
+    expect(deleteResponse.status).toBe(200)
+    expect(readAfterDelete.status).toBe(404)
+  })
 })
