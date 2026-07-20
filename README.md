@@ -35,6 +35,21 @@ root that assembles those views. Cross-feature domain contracts live in
 `src/shared/domain/`; feature domain modules may import them without depending
 on API adapters or other infrastructure modules.
 
+## View styling convention
+
+Each Vue view keeps its view-specific stylesheet beside the component and uses
+the same base name, for example `HomeView.vue` and `HomeView.css`. Views load
+these files with a scoped external style block:
+
+```vue
+<style scoped src="./HomeView.css"></style>
+```
+
+Application-wide design tokens, resets, and global rules remain in
+`src/core/styles/`. Small reusable components may keep concise scoped styles
+inline; styles shared by multiple components belong in an appropriate shared
+stylesheet rather than being duplicated.
+
 ## Application behavior
 
 - `/login` is public-only. `/` and `/posts/:postId` require a valid client-side
