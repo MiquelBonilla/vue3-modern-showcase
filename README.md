@@ -9,13 +9,15 @@ Vue 3 + Vite application organized by feature, written in TypeScript, and backed
 
 ## Environment variables
 
-Create a local `.env` file from `.env.example` and define:
+The frontend defaults to `http://localhost:3001`. To override that URL, create
+a local `.env` file from `.env.example` and define:
 
 ```sh
 VITE_API_BASE_URL=http://localhost:3001
 ```
 
-The frontend reads this value through the shared `API_BASE_URL` constant in `src/core/config/env.ts`.
+The frontend reads the optional override through the shared `API_BASE_URL`
+constant in `src/core/config/env.ts`.
 
 ## Project setup
 
@@ -25,9 +27,30 @@ npm install
 
 ## Project structure
 
-Cross-feature domain contracts live in `src/shared/domain/`. Feature domain
-modules may import these contracts without depending on shared API or other
-infrastructure modules.
+Application-wide configuration, styles, and the root shell live in `src/core/`.
+The `auth`, `posts`, `comments`, and `router` features are organized into the
+domain, application, infrastructure, and UI layers they need. Authentication
+and post views live with their features, while the router is the composition
+root that assembles those views. Cross-feature domain contracts live in
+`src/shared/domain/`; feature domain modules may import them without depending
+on API adapters or other infrastructure modules.
+
+## Application behavior
+
+- `/login` is public-only. `/` and `/posts/:postId` require a valid client-side
+  session; unknown routes redirect according to the recovered session.
+- Home loads the complete post collection, ordered by creation date, for its
+  initial feed. It paginates that collection in the browser and applies author
+  and tag filters locally.
+- Text search is debounced and cancellable. Search results and subsequent
+  search pages are requested from the mock API rather than sliced from the
+  initial feed.
+- Post detail loads comments in pages. An intersection observer requests more
+  comments near the end of the list, while a manual load-more button remains
+  available as a fallback.
+- Signed-in users can create comments and edit or delete comments that the UI
+  identifies as their own. These ownership controls are part of the client
+  simulation, not server authorization.
 
 ## Development
 
@@ -63,6 +86,12 @@ npm run dev:app
 
 ```sh
 npm run build
+```
+
+Serve the generated production build locally for a final check:
+
+```sh
+npm run preview
 ```
 
 ## Type checking
@@ -120,7 +149,7 @@ afterwards. It never reads, resets, or changes `mock-api/db.json`.
 GitHub Actions runs the quality and E2E gates with Node 24 for pull requests and
 pushes to `develop`, retaining the Playwright report only on failure.
 
-## Notes
+## Demo data and API notes
 
 - The mock API serves the local `mock-api/db.json` on port `3001`.
 - The canonical seed is deterministic and lives in `mock-api/seed.ts`; do not
@@ -134,8 +163,18 @@ pushes to `develop`, retaining the Playwright report only on failure.
 - The local server deliberately wraps internal APIs from the pinned
   `json-server@1.0.0-beta.15`. Review `scripts/mock-api-server.ts` before
   upgrading that package.
-- Authentication remains a development simulation: credentials are visible in
-  the repository, traffic is plain local HTTP, and there is no robust password
-  hashing, rate limiting, resource authorization, or server-side validation of
-  the simulated session token. It is not suitable for production.
-- The current frontend integration reads a preview of posts through shared HTTP utilities and normalized error handling.
+
+## Demo security model
+
+Sign-in checks the demo credentials from the versioned seed. The frontend then
+generates its own simulated token and stores the session in `localStorage` with
+an eight-hour expiration. Client-side guards protect routes, and the root shell
+revalidates expiration through a timer, tab visibility changes, and storage
+events from other tabs.
+
+The mock API does not validate that token and does not authorize comment
+mutations by owner. Direct API calls can therefore bypass the ownership checks
+shown by the UI. Credentials are visible in the repository, traffic is plain
+local HTTP, and there is no production-grade password hashing, rate limiting,
+token renewal, authentication, or resource authorization. This application is
+strictly a local development simulation and is not suitable for production.
