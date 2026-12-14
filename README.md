@@ -193,3 +193,11 @@ shown by the UI. Credentials are visible in the repository, traffic is plain
 local HTTP, and there is no production-grade password hashing, rate limiting,
 token renewal, authentication, or resource authorization. This application is
 strictly a local development simulation and is not suitable for production.
+
+## AI-assisted development
+
+This project was built with the help of AI coding agents (OpenAI Codex),
+following the multi-agent workflow defined in `AGENTS.md` and `.agents/`
+(planner, architect, designer, debugger and validator roles). Every task went
+through a plan → approval → implementation → validation cycle, with plans
+approved by me before execution and the quality gates above run on each change.
