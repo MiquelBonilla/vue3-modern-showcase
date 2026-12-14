@@ -1,203 +1,135 @@
-# vue3-modern-showcase
+# Vue 3 Modern Showcase
 
-Vue 3 + Vite application organized by feature, written in TypeScript, and backed by a local `json-server` mock API.
+SPA Vue 3 + TypeScript para gestión de posts y comentarios sobre un backend mock con json-server.
 
-## Requirements
+## Requisitos previos
 
-- Node.js `^22.18.0` or `>=24.12.0`
+- Node.js `^22.18.0` o `>=24.12.0`
 - npm
+- Puertos libres: **5173** (app) y **3001** (mock API)
 
-## Environment variables
+## Instalación
 
-The frontend defaults to `http://localhost:3001`. To override that URL, create
-a local `.env` file from `.env.example` and define:
-
-```sh
-VITE_API_BASE_URL=http://localhost:3001
-```
-
-The frontend reads the optional override through the shared `API_BASE_URL`
-constant in `src/core/config/env.ts`.
-
-## Project setup
-
-```sh
+```bash
+git clone <repo>
+cd vue3-modern-showcase
 npm install
 ```
 
-## Project structure
+### Variables de entorno (opcional)
 
-Application-wide configuration, styles, and the root shell live in `src/core/`.
-The `auth`, `posts`, `comments`, and `router` features are organized into the
-domain, application, infrastructure, and UI layers they need. Authentication
-and post views live with their features, while the router is the composition
-root that assembles those views. Cross-feature domain contracts live in
-`src/shared/domain/`; feature domain modules may import them without depending
-on API adapters or other infrastructure modules.
+El frontend apunta por defecto a `http://localhost:3001`. Para cambiarlo, crear un `.env` a partir de `.env.example`:
 
-## View styling convention
-
-Each Vue view keeps its view-specific stylesheet beside the component and uses
-the same base name, for example `HomeView.vue` and `HomeView.css`. Views load
-these files with a scoped external style block:
-
-```vue
-<style scoped src="./HomeView.css"></style>
+```bash
+VITE_API_BASE_URL=http://localhost:3001
 ```
 
-Application-wide design tokens, resets, and global rules remain in
-`src/core/styles/`. Small reusable components may keep concise scoped styles
-inline; styles shared by multiple components belong in an appropriate shared
-stylesheet rather than being duplicated.
+El valor se lee a través de la constante compartida `API_BASE_URL` en `src/core/config/env.ts`.
 
-## Application behavior
+## Arranque en desarrollo
 
-- `/login` is public-only. `/` and `/posts/:postId` require a valid client-side
-  session; unknown routes redirect according to the recovered session.
-- Home loads the complete post collection, ordered by creation date, for its
-  initial feed. It paginates that collection in the browser and applies author
-  and tag filters locally.
-- Text search is debounced and cancellable. Search results and subsequent
-  search pages are requested from the mock API rather than sliced from the
-  initial feed.
-- Post detail loads comments in pages. An intersection observer requests more
-  comments near the end of the list, while a manual load-more button remains
-  available as a fallback.
-- Signed-in users can create comments and edit or delete comments that the UI
-  identifies as their own. These ownership controls are part of the client
-  simulation, not server authorization.
+Ejecutar en dos terminales en paralelo:
 
-## Development
-
-Start the mock API:
-
-```sh
+```bash
+# Terminal 1 — mock API
 npm run dev:api
-```
 
-The command creates the ignored, mutable `mock-api/db.json` from the versioned
-demo seed when the database does not exist. It preserves existing local data,
-but removes legacy `password` fields from persisted users before starting. To
-discard local changes and restore the canonical 4 users, 40 posts, and 200
-comments, run:
-
-```sh
-npm run mock:reset
-```
-
-In a separate terminal, start the Vue app:
-
-```sh
+# Terminal 2 — app Vue
 npm run dev
 ```
 
-You can also use the explicit frontend alias:
+- App: http://localhost:5173
+- API: http://localhost:3001
 
-```sh
-npm run dev:app
+`npm run dev:api` crea `mock-api/db.json` (ignorado por Git) a partir de la semilla versionada si no existe, y conserva los datos locales en arranques posteriores. Para volver a la semilla canónica (4 usuarios, 40 posts y 200 comentarios):
+
+```bash
+npm run mock:reset
 ```
 
-## Production build
+## Credenciales mock
 
-```sh
-npm run build
-```
+| Usuario | Contraseña |
+| ------- | ---------- |
+| alice   | alice123   |
+| bruno   | bruno123   |
+| carla   | carla123   |
+| diego   | diego123   |
 
-Serve the generated production build locally for a final check:
+> Credenciales ficticias de demostración. No añadir datos personales reales ni secretos a la semilla.
 
-```sh
-npm run preview
-```
+## Scripts
 
-## Type checking
+| Propósito                | Comando                      |
+| ------------------------ | ---------------------------- |
+| Servidor dev             | `npm run dev`                |
+| Mock API                 | `npm run dev:api`            |
+| Reiniciar mock API       | `npm run mock:reset`         |
+| Build producción         | `npm run build`              |
+| Previsualizar build      | `npm run preview`            |
+| Type checking            | `npm run typecheck`          |
+| Lint                     | `npm run lint`               |
+| Lint + fix               | `npm run lint:fix`           |
+| Formato                  | `npm run format`             |
+| Comprobar arquitectura   | `npm run check:architecture` |
+| Tests unitarios          | `npm test`                   |
+| Tests con cobertura      | `npm run test:coverage`      |
+| Tests e2e                | `npm run test:e2e`           |
+| Todas las comprobaciones | `npm run quality`            |
 
-```sh
-npm run typecheck
-```
+> Los tests e2e requieren instalar Chromium una vez (`npx playwright install chromium`). La suite levanta su propia app y mock API en los puertos `4173` y `3002`, con una base de datos temporal en `.tmp/e2e/db.json`; nunca modifica `mock-api/db.json`.
 
-## Unit tests
+`npm run quality` encadena formato, lint, comprobación de arquitectura, tipos, tests con cobertura y build. GitHub Actions ejecuta estas comprobaciones y los tests e2e con Node 24 en cada pull request y push a `develop`.
 
-Run the colocated TypeScript unit tests once with Vitest:
+## Funcionalidad
 
-```sh
-npm run test
-```
+- `/login` es solo para usuarios sin sesión; `/` y `/posts/:postId` requieren una sesión válida.
+- La home carga la colección completa de posts ordenada por fecha, la pagina en el navegador y aplica filtros por autor y etiqueta en local.
+- La búsqueda de texto tiene debounce, es cancelable y pide los resultados y sus páginas a la API.
+- El detalle de post carga los comentarios por páginas con scroll infinito, con un botón "cargar más" como alternativa.
+- Los usuarios con sesión pueden crear comentarios y editar o borrar los suyos.
 
-Component and route integration specs opt into `happy-dom` per test file. The
-default Vitest environment remains Node for application and API unit tests.
+## Decisiones técnicas y tradeoffs
 
-## Quality gates
+- **Arquitectura híbrida: Screaming + Clean Architecture** — Las carpetas expresan el dominio (`features/auth`, `features/posts`, `features/comments`, `features/router`) y dentro de cada feature se separan las capas `domain`, `application`, `infrastructure` y `ui` que necesita. Los contratos de dominio compartidos viven en `src/shared/domain/` y la configuración global, estilos y shell raíz en `src/core/`.
 
-Run formatting, lint, architecture, types, coverage, and the production build:
+- **Arquitectura verificada automáticamente** — `scripts/check-architecture.ts` impone la dirección de dependencias hacia dentro, protege `shared/domain` e impide que el código de producción importe helpers de test. El router es la única excepción infraestructura → UI, porque actúa como composition root que ensambla las vistas.
 
-```sh
-npm run quality
-```
+- **Estado con Composition API y composables, sin librería externa** — Las únicas dependencias de producción son `vue` y `vue-router`. La lógica de UI reutilizable se encapsula en composables (`usePostDetail`, `useInfiniteComments`, `useCommentManagement`…) y los casos de uso viven en la capa `application`, de modo que los componentes no acceden directamente a la infraestructura.
 
-Each gate is also available separately through `format:check`, `lint`,
-`check:architecture`, `typecheck`, `test:coverage`, and `build`. Use
-`npm run format` and `npm run lint:fix` for mechanical fixes. The architecture
-check enforces the existing inward dependency direction, protects
-`shared/domain`, and prevents production modules from importing test helpers.
-The router composition root is the sole infrastructure-to-UI exception because
-it must assemble the route components.
+- **Validación de contratos de la API en tiempo de ejecución** — `src/shared/lib/apiContract.ts` valida la forma de cada respuesta antes de convertirla en modelos de dominio, para que un cambio inesperado en el backend falle de forma explícita en lugar de propagar datos corruptos a la UI.
 
-Vitest writes its ignored HTML report to `coverage/` and enforces the global
-thresholds in `vite.config.ts`. Raise a threshold only after the suite has
-established a stable higher baseline, retaining a small margin for source-map
-differences.
+- **Feed local + búsqueda remota** — El feed inicial se carga una vez y se pagina y filtra en el navegador, sin peticiones extra al cambiar de página o filtro. La búsqueda de texto, en cambio, se resuelve en la API con debounce y cancelación de peticiones en vuelo, evitando condiciones de carrera entre búsquedas consecutivas.
 
-## End-to-end tests
+- **Scroll infinito con fallback** — Los comentarios se cargan por páginas mediante un `IntersectionObserver` al acercarse al final de la lista, manteniendo un botón manual para entornos donde el observer no está disponible o el usuario prefiere controlar la carga.
 
-Install Chromium once and run the isolated Playwright suite:
+- **Estilos por vista colocados** — Cada vista tiene su hoja de estilos junto al componente con el mismo nombre (`HomeView.vue` + `HomeView.css`), cargada con `<style scoped src="./HomeView.css">`. Los tokens de diseño y estilos globales viven en `src/core/styles/`.
 
-```sh
-npx playwright install chromium
-npm run test:e2e
-```
+- **Mock API con servidor propio** — `scripts/mock-api-server.ts` envuelve `json-server@1.0.0-beta.15` (versión fijada) para simular el login (`POST /auth/login`) y exponer `users` como recurso de solo lectura, sin devolver nunca contraseñas. La semilla es determinista (`mock-api/seed.ts`).
 
-The suite covers authentication, post search and navigation, and the owned
-comment create/edit/delete flow. It runs Vite and the mock API on ports `4173`
-and `3002`, creates `.tmp/e2e/db.json` from the canonical seed, and removes it
-afterwards. It never reads, resets, or changes `mock-api/db.json`.
+- **Umbrales de cobertura** — Vitest exige una cobertura global mínima (83 % de sentencias y líneas, 80 % de ramas y 82 % de funciones), definida en `vite.config.ts`.
 
-GitHub Actions runs the quality and E2E gates with Node 24 for pull requests and
-pushes to `develop`, retaining the Playwright report only on failure.
+### Modelo de seguridad de la demo
 
-## Demo data and API notes
+El login valida las credenciales contra la semilla; el frontend genera un token simulado y guarda la sesión en `localStorage` con caducidad de ocho horas, que se revalida con un temporizador, al cambiar de pestaña y con eventos de `storage` entre pestañas. El mock API no valida ese token ni la autoría de los comentarios, así que las comprobaciones de propiedad son solo de la UI. Es una simulación de desarrollo local, no apta para producción.
 
-- The mock API serves the local `mock-api/db.json` on port `3001`.
-- The canonical seed is deterministic and lives in `mock-api/seed.ts`; do not
-  add real personal data, production credentials, or secrets to either file.
-- Demo sign-in accounts are `alice`, `bruno`, `carla`, and `diego`. Their
-  passwords follow the visible `<name>123` pattern and are strictly fictitious.
-- `users` is a read-only resource: `GET /users` and `GET /users/:id` expose
-  public profiles only, while POST, PUT, PATCH, and DELETE return `405`. Sign-in
-  uses `POST /auth/login` with `{ "username": "...", "password": "..." }`
-  and returns the matching public profile without credentials.
-- The local server deliberately wraps internal APIs from the pinned
-  `json-server@1.0.0-beta.15`. Review `scripts/mock-api-server.ts` before
-  upgrading that package.
+## Uso de IA
 
-## Demo security model
+El proyecto se desarrolló con agentes de IA (**OpenAI Codex**) siguiendo un flujo multiagente definido en `AGENTS.md` y `.agents/`:
 
-Sign-in checks the demo credentials from the versioned seed. The frontend then
-generates its own simulated token and stores the session in `localStorage` with
-an eight-hour expiration. Client-side guards protect routes, and the root shell
-revalidates expiration through a timer, tab visibility changes, and storage
-events from other tabs.
+_Agentes utilizados:_
 
-The mock API does not validate that token and does not authorize comment
-mutations by owner. Direct API calls can therefore bypass the ownership checks
-shown by the UI. Credentials are visible in the repository, traffic is plain
-local HTTP, and there is no production-grade password hashing, rate limiting,
-token renewal, authentication, or resource authorization. This application is
-strictly a local development simulation and is not suitable for production.
+- **`orchestrator`** — punto de entrada de cada tarea: coordina y delega en el resto de roles.
+- **`planner`** — redacta el plan de la tarea antes de cualquier implementación.
+- **`vue-architect`** — lógica de Vue, arquitectura, estructura y mantenibilidad.
+- **`frontend-designer`** — UI, UX, jerarquía visual, diseño responsive y detalles de interacción.
+- **`debugger`** — investigación de defectos, regresiones y errores en tiempo de ejecución.
+- **`validator`** — comprueba que el resultado coincide con el plan aprobado y con los estándares del repositorio.
 
-## AI-assisted development
+_Flujo de trabajo:_ cada tarea siguió el ciclo plan → aprobación → implementación → validación, en su propia rama (`feat/*`, `fix/*`, `refactor/*`, `test/*`, `docs/*`), con los planes aprobados por mí antes de ejecutarse y `npm run quality` como puerta de calidad en cada cambio.
 
-This project was built with the help of AI coding agents (OpenAI Codex),
-following the multi-agent workflow defined in `AGENTS.md` and `.agents/`
-(planner, architect, designer, debugger and validator roles). Every task went
-through a plan → approval → implementation → validation cycle, with plans
-approved by me before execution and the quality gates above run on each change.
+---
+
+> **Nota sobre autoría del código**
+>
+> La implementación ha sido acelerada mediante agentes de IA. Mi trabajo se ha centrado en definir los requisitos y la arquitectura, revisar y aprobar cada plan antes de su ejecución y validar el resultado de cada tarea.
