@@ -127,9 +127,3 @@ _Agentes utilizados:_
 - **`validator`** — comprueba que el resultado coincide con el plan aprobado y con los estándares del repositorio.
 
 _Flujo de trabajo:_ cada tarea siguió el ciclo plan → aprobación → implementación → validación, en su propia rama (`feat/*`, `fix/*`, `refactor/*`, `test/*`, `docs/*`), con los planes aprobados por mí antes de ejecutarse y `npm run quality` como puerta de calidad en cada cambio.
-
----
-
-> **Nota sobre autoría del código**
->
-> La implementación ha sido acelerada mediante agentes de IA. Mi trabajo se ha centrado en definir los requisitos y la arquitectura, revisar y aprobar cada plan antes de su ejecución y validar el resultado de cada tarea.
